@@ -380,3 +380,18 @@
 .page:has(.matrix) .techniques button { flex: none; padding: 0 14px; }
 .page:has(.matrix) .chips .inline { width: 260px; }
 .quad { height: clamp(180px, calc((100vh - 372px) / 2), 340px); height: clamp(180px, calc((100dvh - 372px) / 2), 340px); }
+/* Wider page: boards on the left, add form on the right. */
+.page:has(.matrix) { max-width: 1400px; }
+.boardLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.boardLayout > div { min-width: 0; }
+
+/* Translucent boards, so the sea shows through. */
+.boardLayout .quad { background: color-mix(in srgb, var(--glass) 45%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+
+@media (min-width: 900px) {
+  .boardLayout { grid-template-columns: minmax(0, 1fr) 320px; }
+  .boardLayout .form.boardForm { grid-template-columns: minmax(0, 1fr); margin: 0; position: sticky; top: 16px; }
+  .boardLayout .form.boardForm .full, .boardLayout .form.boardForm .primary { grid-column: auto; }
+  /* The form sits to the side, so the boards can be taller. */
+  .boardLayout .quad { height: clamp(200px, calc((100vh - 350px) / 2), 420px); height: clamp(200px, calc((100dvh - 350px) / 2), 420px); }
+}
