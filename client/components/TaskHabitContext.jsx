@@ -200,11 +200,14 @@ export function TaskHabitProvider({ children }) {
     stopFocus() {
       setTimer(null);
     },
-    addTask({ title, category, time, space, technique, raci, quadrant, due }) {
+    addTask({ title, category, time, space, technique, raci, quadrant, due, big }) {
       if (!title.trim()) return;
+      // Only one frog / big catch a day.
+      const eaten = tasks.some((t) => t.big && t.done && t.doneOn === todayKey());
+      const isBig = Boolean(big) && !eaten;
       setTasks((all) => [
-        ...all,
-        { id: newId(), title: title.trim(), category, time: time || "Anytime", done: false, doneOn: null, subtasks: [], space, technique, raci: Boolean(raci), quadrant, due: due || null },
+        ...(isBig ? all.map((t) => ({ ...t, big: t.done ? t.big : false })) : all),
+        { big: isBig, id: newId(), title: title.trim(), category, time: time || "Anytime", done: false, doneOn: null, subtasks: [], space, technique, raci: Boolean(raci), quadrant, due: due || null },
       ]);
     },
     moveTask(id, quadrant) {

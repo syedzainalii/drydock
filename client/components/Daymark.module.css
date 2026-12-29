@@ -420,3 +420,43 @@
 @media (max-width: 700px) {
   .page, .page:has(.matrix) { padding-top: 64px; }
 }
+/* Time picker with up and down buttons */
+.timePicker { position: relative; min-width: 0; }
+.root .timeButton { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); white-space: nowrap; }
+.form .timePicker { min-height: 48px; }
+.timePanel { position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 224px; padding: 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--sheet); box-shadow: 0 14px 34px rgb(0 0 0 / 0.25); }
+.root { --sheet: #fff; }
+.root[data-phase="night"] { --sheet: #1b1d4a; }
+.timePanel > div { grid-column: span 2; display: grid; justify-items: center; gap: 2px; }
+.root .timePanel > div button { display: grid; place-items: center; width: 100%; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.timePanel b { font-size: 1.5rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.6; }
+.root .timePanel > button { grid-column: span 3; min-height: 40px; border: 1px solid var(--line); border-radius: 12px; font-size: 0.9rem; }
+.root .timePanel > .timeDone { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.root .form:has([aria-expanded="true"]) { position: relative; z-index: 30; }
+.boardLayout .form.boardForm .timePicker { min-height: 42px; height: 42px; }
+/* ---------- Eat the Frog ---------- */
+.pond { grid-template-columns: minmax(0, 1fr); }
+.boardLayout .pond .quad { height: auto; min-height: 290px; }
+.lily { --q: #2f9e44; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+.lily[data-eaten="true"] { --q: var(--gold); box-shadow: 0 0 28px color-mix(in srgb, var(--gold) 45%, transparent); }
+.root .frog { flex: none; width: 150px; height: 103px; animation: hop 3s ease-in-out infinite; }
+.pad { fill: #2b8a5e; opacity: 0.75; }
+.skin { fill: #5cc36a; stroke: #1f6b3a; stroke-width: 2.5; }
+.face { fill: none; stroke: #102a43; stroke-width: 3; stroke-linecap: round; }
+.root .lily p { margin: 0 !important; }
+.frogLabel { color: var(--accent); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.root .lily .frogTitle { flex: none; display: block; min-height: 0; padding: 0 8px; font-family: var(--font-ovo), Ovo, serif; font-size: 1.6rem; color: var(--ink); overflow-wrap: anywhere; }
+.frogInfo[data-late="true"] { color: var(--accent); font-weight: 600; }
+.frogActions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.root .lily .frogActions a { flex: none; display: inline-flex; min-height: 48px; }
+.pond header { justify-content: space-between; }
+.pond header small { padding: 3px 6px 0 0; }
+.root .quad li > .makeFrog { width: 40px; font-size: 1.1rem; opacity: 0.55; }
+.root .quad li > .makeFrog:hover, .root .quad li > .makeFrog:focus-visible { opacity: 1; }
+@keyframes hop { 50% { transform: translateY(-6px); } }
+
+@media (min-width: 900px) {
+  /* Frog and queue sit side by side, level with the add form. */
+  .boardLayout .pond { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boardLayout .pond .quad { height: clamp(380px, calc(100vh - 350px), 620px); height: clamp(380px, calc(100dvh - 350px), 620px); }
+}

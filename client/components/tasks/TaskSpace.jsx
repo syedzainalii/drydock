@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { Header, markOpened } from "../shared";
 import { DEFAULT_QUADRANT, quadrants, techniqueName, techniques } from "./techniques";
+import TimePicker from "../TimePicker";
 import s from "../Daymark.module.css";
 
 // The parts every category shares: technique picker, add form, tags and list.
@@ -21,6 +22,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
   const [newTag, setNewTag] = useState(null);
   const [quadrant, setQuadrant] = useState(DEFAULT_QUADRANT);
   const [due, setDue] = useState("");
+  const [isFrog, setIsFrog] = useState(false);
   const nameInput = useRef(null);
 
   useEffect(() => {
@@ -49,7 +51,8 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
   const Board = boards?.[technique];
 
   const addTo = (id) => {
-    setQuadrant(id);
+    if (technique === "frog") setIsFrog(true);
+    else setQuadrant(id);
     nameInput.current.focus({ preventScroll: true });
     nameInput.current.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -59,11 +62,14 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
     if (!name.trim()) return;
     addTask({
       title: name, category: chosenTag, time, space, technique, raci,
-      ...(Board && { quadrant, due }),
+      ...(Board && { due }),
+      ...(technique === "eisenhower" && { quadrant }),
+      ...(technique === "frog" && { big: isFrog }),
     });
     setName("");
     setTime("");
     setDue("");
+    setIsFrog(false);
     setFilter("All");
   };
 
@@ -100,15 +106,18 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
             <select aria-label="Tag" value={chosenTag} onChange={(e) => setTag(e.target.value)}>
               {tags.map((c) => <option key={c}>{c}</option>)}
             </select>
-            <input aria-label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-            {Board && (
-              <>
-                <select aria-label="Board" value={quadrant} onChange={(e) => setQuadrant(e.target.value)}>
-                  {quadrants.map((q) => <option key={q.id} value={q.id}>{q.numeral}. {q.name}</option>)}
-                </select>
-                <input aria-label="Due date (optional)" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-              </>
+            <TimePicker value={time} onChange={setTime} />
+            {technique === "eisenhower" && Board && (
+              <select aria-label="Board" value={quadrant} onChange={(e) => setQuadrant(e.target.value)}>
+                {quadrants.map((q) => <option key={q.id} value={q.id}>{q.numeral}. {q.name}</option>)}
+              </select>
             )}
+            {technique === "frog" && Board && (
+              <label className={`${s.full} ${s.check}`}>
+                <input type="checkbox" checked={isFrog} onChange={(e) => setIsFrog(e.target.checked)} /> This is today&apos;s frog 🐸
+              </label>
+            )}
+            {Board && <input aria-label="Due date (optional)" type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
             <button type="submit" className={s.primary}><Plus size={18} /> Add</button>
             {allowRaci && (
               <label className={`${s.full} ${s.check}`}>
@@ -142,7 +151,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
           <>
             {tagRow}
             <div className={s.boardLayout}>
-              <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onAdd={addTo} />
+              <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onFrog={data.toggleBig} onAdd={addTo} />
               {form}
             </div>
           </>
