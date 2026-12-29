@@ -139,13 +139,13 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
           </>
         );
         return Board ? (
-          <div className={s.boardLayout}>
-            <div>
-              {tagRow}
+          <>
+            {tagRow}
+            <div className={s.boardLayout}>
               <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onAdd={addTo} />
+              {form}
             </div>
-            {form}
-          </div>
+          </>
         ) : (
           <>
             {form}

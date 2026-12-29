@@ -395,3 +395,18 @@
   /* The form sits to the side, so the boards can be taller. */
   .boardLayout .quad { height: clamp(200px, calc((100vh - 350px) / 2), 420px); height: clamp(200px, calc((100dvh - 350px) / 2), 420px); }
 }
+/* Add form: translucent, and level with boards I and II. */
+.boardLayout .matrix { min-width: 0; margin: 0; }
+.boardLayout .form.boardForm { background: color-mix(in srgb, var(--glass) 45%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 22px; }
+.boardLayout .form input, .boardLayout .form select { background: color-mix(in srgb, var(--glass) 70%, transparent); }
+
+@media (min-width: 900px) {
+  .boardLayout { --row: clamp(290px, calc((100vh - 350px) / 2), 420px); --row: clamp(290px, calc((100dvh - 350px) / 2), 420px); }
+  .boardLayout .quad { height: var(--row); }
+  .boardLayout .form.boardForm { height: var(--row); grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: space-between; gap: 8px; padding: 14px; position: static; }
+  .boardLayout .form.boardForm input, .boardLayout .form.boardForm select, .boardLayout .form.boardForm .primary { min-height: 42px; height: 42px; }
+  .boardLayout .form.boardForm .full, .boardLayout .form.boardForm [aria-label="Board"], .boardLayout .form.boardForm input[type="date"], .boardLayout .form.boardForm .primary { grid-column: 1 / -1; }
+}
+
+/* Stop the waves ending short of the right edge on wide screens. */
+.root .wave { width: max(2400px, calc(100vw + 600px)); }
