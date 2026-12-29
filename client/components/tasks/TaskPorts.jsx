@@ -1,0 +1,97 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { FolderKanban, ShipWheel, User, Wrench, X } from "lucide-react";
+import { useDetail } from "../shared";
+import MaintenanceTasks from "./MaintenanceTasks";
+import PersonalTasks from "./PersonalTasks";
+import ProjectGoals from "./ProjectGoals";
+import TaskDetail from "./TaskDetail";
+import s from "../Daymark.module.css";
+
+const ports = [
+  { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
+  { id: "project", name: "Project Goals", note: "Bigger voyages", icon: FolderKanban, Screen: ProjectGoals },
+  { id: "maintenance", name: "Maintenance", note: "Care and repairs", icon: Wrench, Screen: MaintenanceTasks },
+];
+
+const remember = (id) => {
+  try {
+    localStorage.setItem("daymark-space", id);
+  } catch {
+    // Not essential.
+  }
+};
+
+export default function TaskPorts({ data }) {
+  const [openId, close] = useDetail();
+  const [space, setSpace] = useState(null); // null: still reading the saved choice
+  const [helm, setHelm] = useState(false);
+  const task = data.tasks.find((t) => t.id === openId);
+
+  useEffect(() => {
+    let saved = "";
+    try {
+      saved = localStorage.getItem("daymark-space") ?? "";
+    } catch {
+      // Show the chooser.
+    }
+    setSpace(ports.some((p) => p.id === saved) ? saved : "");
+  }, []);
+
+  // Going back from a task returns to that task's own category.
+  useEffect(() => {
+    if (!task) return;
+    setSpace(task.space);
+    remember(task.space);
+  }, [task?.id, task?.space]);
+
+  const choose = (id) => {
+    setSpace(id);
+    setHelm(false);
+    remember(id);
+    window.scrollTo(0, 0);
+  };
+
+  if (task) return <TaskDetail key={task.id} task={task} data={data} close={close} />;
+  if (space === null) return null;
+
+  const current = ports.find((p) => p.id === space);
+  const open = helm || !current;
+
+  return (
+    <>
+      {current && (
+        <>
+          <button type="button" className={s.helm} onClick={() => setHelm(true)} aria-haspopup="dialog">
+            <ShipWheel size={26} />
+            <span>{current.name}<small>Turn the wheel to switch</small></span>
+          </button>
+          <current.Screen key={current.id} data={data} />
+        </>
+      )}
+
+      {open && (
+        <div
+          className={current ? s.chartTable : s.chooser}
+          role={current ? "dialog" : undefined}
+          aria-modal={current ? true : undefined}
+          aria-label="Choose a task category"
+          onKeyDown={(e) => e.key === "Escape" && setHelm(false)}
+        >
+          <ShipWheel className={s.bigWheel} size={110} strokeWidth={1.2} aria-hidden="true" />
+          <h2>Where are we sailing?</h2>
+          {ports.map(({ id, name, note, icon: Icon }) => (
+            <button key={id} type="button" className={s.port} aria-current={space === id} autoFocus={space === id} onClick={() => choose(id)}>
+              <Icon size={24} />
+              <span><b>{name}</b><small>{note} · {data.tasks.filter((t) => t.space === id && !t.done).length} open</small></span>
+            </button>
+          ))}
+          {current && (
+            <button type="button" className={s.back} onClick={() => setHelm(false)}><X size={18} /> Close</button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

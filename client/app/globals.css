@@ -1,0 +1,13 @@
+:root {
+  --font-outfit: "Outfit";
+  --font-ovo: "Ovo";
+}
+
+/* :where() keeps these weaker than any class in Daymark.module.css. */
+:where(*, *::before, *::after) { box-sizing: border-box; }
+:where(body) { margin: 0; -webkit-font-smoothing: antialiased; }
+:where(h1, h2, h3, p, ul, ol, dl, dd) { margin: 0; padding: 0; }
+:where(h1, h2, h3) { font-size: inherit; font-weight: inherit; }
+:where(ul, ol) { list-style: none; }
+:where(a) { color: inherit; text-decoration: none; }
+:where(button) { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; }

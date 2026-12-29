@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Check, Plus, X } from "lucide-react";
+import { Header, markOpened } from "../shared";
+import { techniqueName, techniques } from "./techniques";
+import s from "../Daymark.module.css";
+
+// The parts every category shares: technique picker, add form, tags and list.
+// Each category file passes its own wording and its own card design.
+export default function TaskSpace({ space, data, title, eyebrow, placeholder, emptyText, listClass, renderCard, allowRaci }) {
+  const { categories: tags, addTask, addCategory, deleteCategory } = data;
+  const list = techniques[space];
+  const storageKey = `daymark-technique-${space}`;
+  const [technique, setTechnique] = useState(list[0].id);
+  const [name, setName] = useState("");
+  const [time, setTime] = useState("");
+  const [tag, setTag] = useState(tags[0]);
+  const [raci, setRaci] = useState(false);
+  const [filter, setFilter] = useState("All");
+  const [newTag, setNewTag] = useState(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (list.some((t) => t.id === saved)) setTechnique(saved);
+    } catch {
+      // Use the first technique.
+    }
+  }, [storageKey, list]);
+
+  const pick = (id) => {
+    setTechnique(id);
+    try {
+      localStorage.setItem(storageKey, id);
+    } catch {
+      // The choice still works for this visit.
+    }
+  };
+
+  const chosenTag = tags.includes(tag) ? tag : tags[0];
+  const mine = data.tasks.filter((t) => t.space === space);
+  const visible = filter === "All" ? mine : mine.filter((t) => t.category === filter);
+
+  const submit = (event) => {
+    event.preventDefault();
+    if (!name.trim()) return;
+    addTask({ title: name, category: chosenTag, time, space, technique, raci });
+    setName("");
+    setTime("");
+    setFilter("All");
+  };
+
+  const submitTag = (event) => {
+    event.preventDefault();
+    const added = addCategory(newTag);
+    if (added) setTag(added);
+    setNewTag(null);
+  };
+
+  const removeTag = () => {
+    if (!window.confirm(`Delete the "${filter}" tag? Its tasks get another tag.`)) return;
+    deleteCategory(filter);
+    setFilter("All");
+  };
+
+  return (
+    <>
+      <Header eyebrow={eyebrow} title={title} />
+
+      <div className={s.techniques} role="radiogroup" aria-label="Technique">
+        {list.map((t) => (
+          <button key={t.id} type="button" role="radio" aria-checked={technique === t.id} onClick={() => pick(t.id)}>
+            {t.name}
+          </button>
+        ))}
+      </div>
+      <p className={s.hint}>{list.find((t) => t.id === technique).hint}</p>
+
+      <form onSubmit={submit} className={`${s.glass} ${s.form}`}>
+        <input className={s.full} aria-label="Task name" placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
+        <select aria-label="Tag" value={chosenTag} onChange={(e) => setTag(e.target.value)}>
+          {tags.map((c) => <option key={c}>{c}</option>)}
+        </select>
+        <input aria-label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+        <button type="submit" className={s.primary}><Plus size={18} /> Add</button>
+        {allowRaci && (
+          <label className={`${s.full} ${s.check}`}>
+            <input type="checkbox" checked={raci} onChange={(e) => setRaci(e.target.checked)} /> Team project (add a RACI chart)
+          </label>
+        )}
+      </form>
+
+      <div className={s.chips}>
+        {["All", ...tags].map((c) => (
+          <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c}</button>
+        ))}
+        {newTag === null ? (
+          <button type="button" className={s.dashed} onClick={() => setNewTag("")}><Plus size={14} /> Tag</button>
+        ) : (
+          <form onSubmit={submitTag} className={s.inline}>
+            <input autoFocus aria-label="Tag name" placeholder="Tag name" maxLength={24} value={newTag} onChange={(e) => setNewTag(e.target.value)} />
+            <button type="submit" aria-label="Save tag"><Check size={16} /></button>
+            <button type="button" aria-label="Cancel" onClick={() => setNewTag(null)}><X size={16} /></button>
+          </form>
+        )}
+      </div>
+      {filter !== "All" && tags.length > 1 && (
+        <button type="button" className={s.link} onClick={removeTag}>Delete “{filter}” tag</button>
+      )}
+
+      <ul className={listClass}>
+        {visible.map((t) => (
+          <li key={t.id}>
+            <a href={`#${t.id}`} onClick={markOpened} data-done={t.done}>
+              {renderCard(t, {
+                done: t.subtasks.filter((x) => x.done).length,
+                total: t.subtasks.length,
+                method: techniqueName(t),
+              })}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {!visible.length && <p className={s.empty}>{emptyText}</p>}
+    </>
+  );
+}
