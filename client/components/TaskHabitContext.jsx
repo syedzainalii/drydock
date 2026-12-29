@@ -200,12 +200,15 @@ export function TaskHabitProvider({ children }) {
     stopFocus() {
       setTimer(null);
     },
-    addTask({ title, category, time, space, technique, raci }) {
+    addTask({ title, category, time, space, technique, raci, quadrant, due }) {
       if (!title.trim()) return;
       setTasks((all) => [
         ...all,
-        { id: newId(), title: title.trim(), category, time: time || "Anytime", done: false, doneOn: null, subtasks: [], space, technique, raci: Boolean(raci) },
+        { id: newId(), title: title.trim(), category, time: time || "Anytime", done: false, doneOn: null, subtasks: [], space, technique, raci: Boolean(raci), quadrant, due: due || null },
       ]);
+    },
+    moveTask(id, quadrant) {
+      editTask(id, (t) => ({ ...t, quadrant }));
     },
     toggleTask(id) {
       editTask(id, (t) => ({

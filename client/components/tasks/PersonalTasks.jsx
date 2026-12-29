@@ -1,6 +1,7 @@
 "use client";
 
 import Constellation from "./Constellation";
+import EisenhowerBoard from "./EisenhowerBoard";
 import TaskSpace from "./TaskSpace";
 import s from "../Daymark.module.css";
 
@@ -9,6 +10,7 @@ export default function PersonalTasks({ data }) {
     <TaskSpace
       space="personal"
       data={data}
+      boards={{ eisenhower: EisenhowerBoard }}
       eyebrow="Your constellations"
       title="Personal Tasks"
       placeholder="Something for yourself…"

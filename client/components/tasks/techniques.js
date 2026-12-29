@@ -21,3 +21,12 @@ export const techniques = {
 
 export const techniqueName = (task) =>
   techniques[task.space]?.find((t) => t.id === task.technique)?.name ?? "";
+
+// The four Eisenhower boards. Unsorted tasks start on board II.
+export const quadrants = [
+  { id: "q1", numeral: "I", name: "Urgent & Important" },
+  { id: "q2", numeral: "II", name: "Not Urgent & Important" },
+  { id: "q3", numeral: "III", name: "Urgent & Unimportant" },
+  { id: "q4", numeral: "IV", name: "Not Urgent & Unimportant" },
+];
+export const DEFAULT_QUADRANT = "q2";

@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { Anchor, ChevronLeft, Plus, Star, Trash2 } from "lucide-react";
 import { Header, Porthole, Voyage } from "../shared";
-import { techniqueName } from "./techniques";
+import { DEFAULT_QUADRANT, quadrants, techniqueName } from "./techniques";
 import s from "../Daymark.module.css";
 
 export default function TaskDetail({ task, data, close }) {
-  const { toggleTask, toggleBig, deleteTask, addSubtask, toggleSubtask, deleteSubtask } = data;
+  const { moveTask, toggleTask, toggleBig, deleteTask, addSubtask, toggleSubtask, deleteSubtask } = data;
   const [title, setTitle] = useState("");
   const done = task.subtasks.filter((x) => x.done).length;
 
@@ -29,6 +29,15 @@ export default function TaskDetail({ task, data, close }) {
       <Header eyebrow={`${task.category} · ${task.time} · ${techniqueName(task)}`} title={task.title}>
         <Porthole done={task.subtasks.length ? done : Number(task.done)} total={task.subtasks.length || 1} />
       </Header>
+
+      {task.space === "personal" && (
+        <label className={s.boardPick}>
+          Eisenhower board
+          <select value={task.quadrant ?? DEFAULT_QUADRANT} onChange={(e) => moveTask(task.id, e.target.value)}>
+            {quadrants.map((q) => <option key={q.id} value={q.id}>{q.numeral}. {q.name}</option>)}
+          </select>
+        </label>
+      )}
 
       <form onSubmit={submit} className={s.row}>
         <input aria-label="Subtask name" placeholder="Add a subtask…" value={title} onChange={(e) => setTitle(e.target.value)} />

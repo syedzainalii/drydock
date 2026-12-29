@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { Header, markOpened } from "../shared";
-import { techniqueName, techniques } from "./techniques";
+import { DEFAULT_QUADRANT, quadrants, techniqueName, techniques } from "./techniques";
 import s from "../Daymark.module.css";
 
 // The parts every category shares: technique picker, add form, tags and list.
 // Each category file passes its own wording and its own card design.
-export default function TaskSpace({ space, data, title, eyebrow, placeholder, emptyText, listClass, renderCard, allowRaci }) {
+export default function TaskSpace({ space, data, title, eyebrow, placeholder, emptyText, listClass, renderCard, allowRaci, boards }) {
   const { categories: tags, addTask, addCategory, deleteCategory } = data;
   const list = techniques[space];
   const storageKey = `daymark-technique-${space}`;
@@ -19,6 +19,9 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
   const [raci, setRaci] = useState(false);
   const [filter, setFilter] = useState("All");
   const [newTag, setNewTag] = useState(null);
+  const [quadrant, setQuadrant] = useState(DEFAULT_QUADRANT);
+  const [due, setDue] = useState("");
+  const nameInput = useRef(null);
 
   useEffect(() => {
     try {
@@ -42,12 +45,25 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
   const mine = data.tasks.filter((t) => t.space === space);
   const visible = filter === "All" ? mine : mine.filter((t) => t.category === filter);
 
+  // Some techniques have their own board instead of the card list.
+  const Board = boards?.[technique];
+
+  const addTo = (id) => {
+    setQuadrant(id);
+    nameInput.current.focus({ preventScroll: true });
+    nameInput.current.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
   const submit = (event) => {
     event.preventDefault();
     if (!name.trim()) return;
-    addTask({ title: name, category: chosenTag, time, space, technique, raci });
+    addTask({
+      title: name, category: chosenTag, time, space, technique, raci,
+      ...(Board && { quadrant, due }),
+    });
     setName("");
     setTime("");
+    setDue("");
     setFilter("All");
   };
 
@@ -77,52 +93,78 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
       </div>
       <p className={s.hint}>{list.find((t) => t.id === technique).hint}</p>
 
-      <form onSubmit={submit} className={`${s.glass} ${s.form}`}>
-        <input className={s.full} aria-label="Task name" placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
-        <select aria-label="Tag" value={chosenTag} onChange={(e) => setTag(e.target.value)}>
-          {tags.map((c) => <option key={c}>{c}</option>)}
-        </select>
-        <input aria-label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-        <button type="submit" className={s.primary}><Plus size={18} /> Add</button>
-        {allowRaci && (
-          <label className={`${s.full} ${s.check}`}>
-            <input type="checkbox" checked={raci} onChange={(e) => setRaci(e.target.checked)} /> Team project (add a RACI chart)
-          </label>
-        )}
-      </form>
-
-      <div className={s.chips}>
-        {["All", ...tags].map((c) => (
-          <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c}</button>
-        ))}
-        {newTag === null ? (
-          <button type="button" className={s.dashed} onClick={() => setNewTag("")}><Plus size={14} /> Tag</button>
-        ) : (
-          <form onSubmit={submitTag} className={s.inline}>
-            <input autoFocus aria-label="Tag name" placeholder="Tag name" maxLength={24} value={newTag} onChange={(e) => setNewTag(e.target.value)} />
-            <button type="submit" aria-label="Save tag"><Check size={16} /></button>
-            <button type="button" aria-label="Cancel" onClick={() => setNewTag(null)}><X size={16} /></button>
+      {(() => {
+        const form = (
+          <form onSubmit={submit} className={`${s.glass} ${s.form} ${Board ? s.boardForm : ""}`}>
+            <input ref={nameInput} className={s.full} aria-label="Task name" placeholder={placeholder} value={name} onChange={(e) => setName(e.target.value)} />
+            <select aria-label="Tag" value={chosenTag} onChange={(e) => setTag(e.target.value)}>
+              {tags.map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <input aria-label="Time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            {Board && (
+              <>
+                <select aria-label="Board" value={quadrant} onChange={(e) => setQuadrant(e.target.value)}>
+                  {quadrants.map((q) => <option key={q.id} value={q.id}>{q.numeral}. {q.name}</option>)}
+                </select>
+                <input aria-label="Due date (optional)" type="date" value={due} onChange={(e) => setDue(e.target.value)} />
+              </>
+            )}
+            <button type="submit" className={s.primary}><Plus size={18} /> Add</button>
+            {allowRaci && (
+              <label className={`${s.full} ${s.check}`}>
+                <input type="checkbox" checked={raci} onChange={(e) => setRaci(e.target.checked)} /> Team project (add a RACI chart)
+              </label>
+            )}
           </form>
-        )}
-      </div>
-      {filter !== "All" && tags.length > 1 && (
-        <button type="button" className={s.link} onClick={removeTag}>Delete “{filter}” tag</button>
-      )}
-
-      <ul className={listClass}>
-        {visible.map((t) => (
-          <li key={t.id}>
-            <a href={`#${t.id}`} onClick={markOpened} data-done={t.done}>
-              {renderCard(t, {
-                done: t.subtasks.filter((x) => x.done).length,
-                total: t.subtasks.length,
-                method: techniqueName(t),
-              })}
-            </a>
-          </li>
-        ))}
-      </ul>
-      {!visible.length && <p className={s.empty}>{emptyText}</p>}
+        );
+        const tagRow = (
+          <>
+            <div className={s.chips}>
+              {["All", ...tags].map((c) => (
+                <button key={c} type="button" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c}</button>
+              ))}
+              {newTag === null ? (
+                <button type="button" className={s.dashed} onClick={() => setNewTag("")}><Plus size={14} /> Tag</button>
+              ) : (
+                <form onSubmit={submitTag} className={s.inline}>
+                  <input autoFocus aria-label="Tag name" placeholder="Tag name" maxLength={24} value={newTag} onChange={(e) => setNewTag(e.target.value)} />
+                  <button type="submit" aria-label="Save tag"><Check size={16} /></button>
+                  <button type="button" aria-label="Cancel" onClick={() => setNewTag(null)}><X size={16} /></button>
+                </form>
+              )}
+            </div>
+            {filter !== "All" && tags.length > 1 && (
+              <button type="button" className={s.link} onClick={removeTag}>Delete “{filter}” tag</button>
+            )}
+          </>
+        );
+        return Board ? (
+          <>
+            {tagRow}
+            <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onAdd={addTo} />
+            {form}
+          </>
+        ) : (
+          <>
+            {form}
+            {tagRow}
+            <ul className={listClass}>
+              {visible.map((t) => (
+                <li key={t.id}>
+                  <a href={`#${t.id}`} onClick={markOpened} data-done={t.done}>
+                    {renderCard(t, {
+                      done: t.subtasks.filter((x) => x.done).length,
+                      total: t.subtasks.length,
+                      method: techniqueName(t),
+                    })}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            {!visible.length && <p className={s.empty}>{emptyText}</p>}
+          </>
+        );
+      })()}
     </>
   );
 }
