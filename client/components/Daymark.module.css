@@ -410,3 +410,13 @@
 
 /* Stop the waves ending short of the right edge on wide screens. */
 .root .wave { width: max(2400px, calc(100vw + 600px)); }
+/* Sky mode switch, top right */
+.skySwitch { position: absolute; z-index: 25; top: max(12px, env(safe-area-inset-top)); right: 12px; display: flex; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.root .skySwitch button { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 9px; border-radius: 99px; font-size: 0.8rem; }
+.root .skySwitch button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+/* Sit the sun or moon below the switch. */
+.root .orb { margin-top: 44px; }
+
+@media (max-width: 700px) {
+  .page, .page:has(.matrix) { padding-top: 64px; }
+}

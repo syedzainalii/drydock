@@ -9,6 +9,7 @@ import { useTaskHabit, fromKey, toKey, shift } from "./TaskHabitContext";
 import { Header, Porthole, Ship, Voyage, markOpened, shipLevel, ships, useDetail } from "./shared";
 import Tasks from "./tasks/TaskPorts";
 import s from "./Daymark.module.css";
+import SkySwitch, { useSky } from "./SkySwitch";
 
 const pages = [
   { key: "overview", label: "Harbour", href: "/", icon: Compass },
@@ -52,10 +53,12 @@ function greetingFor(hour) {
 export default function TaskHabitDashboard({ view = "overview" }) {
   const data = useTaskHabit();
   const hour = useHour();
+    const sky = useSky(phaseFor(hour));
 
   return (
-    <article className={s.root} data-phase={phaseFor(hour)}>
+    <article className={s.root} data-phase={sky.phase}>
       <Scene />
+      <SkySwitch mode={sky.mode} choose={sky.choose} />
       <main className={s.page}>
         {!data.loaded ? (
           <p className={s.empty}>Casting off…</p>
