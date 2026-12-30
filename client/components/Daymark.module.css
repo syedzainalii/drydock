@@ -139,7 +139,7 @@
 .stopLabel { position: absolute; display: grid; gap: 2px; transform: translateY(-50%); line-height: 1.25; overflow: hidden; max-height: 92px; overflow-wrap: anywhere; }
 .stopLabel[data-side="right"] { left: calc(24% + 34px); right: 0; }
 .stopLabel[data-side="left"] { right: calc(24% + 34px); left: 0; text-align: right; }
-.stopLabel b { font-weight: 500; font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.stopLabel b { font-weight: 500; font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .stopLabel small { color: var(--muted); font-size: 0.75rem; }
 .boat { position: absolute; z-index: 2; transform: translate(-50%, -50%); pointer-events: none; transition: left 1s ease, top 1s ease; }
 .boat svg { animation: rock 2.6s ease-in-out infinite; }
@@ -433,7 +433,8 @@
 .boardPick { display: grid; gap: 6px; margin-bottom: 14px; font-size: 0.85rem; color: var(--muted); }
 
 @media (min-width: 800px) {
-  .boardForm { grid-template-columns: repeat(4, minmax(0, 1fr));     .projectStats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .boardForm { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .projectStats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .projectGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .projectDetailGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .phaseGrid, .scrumGrid, .cycleGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

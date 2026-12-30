@@ -1,244 +1,147 @@
-# Drydock Project Overview
+# Drydock / Daymark Project Overview
 
-## What this project is
+## Purpose
 
-Drydock is a browser-based productivity app that presents tasks, habits, focus sessions, and progress as a sea voyage. The app is also internally branded as **Daymark**: the package is named `daymark`, the browser storage keys begin with `daymark-`, and the client README uses the title “Daymark.” The visible metadata and current project folder use “Drydock.”
+Drydock is the working name for the website currently implemented as **Daymark**. Its purpose is to help a person organize daily life as a calm, visual voyage:
 
-The main idea is to make daily planning feel like navigating a ship:
+- **Tasks** become stops, departures, and work to complete.
+- **Habits** become repeatable routines to maintain.
+- **Focus sessions** become protected time to work on one important thing.
+- **Projects** become structured journeys with an outcome, plan, timeline, team, risks, and method-specific controls.
+- **Maintenance work** becomes scheduled or condition-based care.
 
-- Tasks are stops on a voyage.
-- Habits are lighthouse lights.
-- Focus sessions are voyages under way.
-- Completed work earns miles.
-- Miles unlock ships and islands.
-- The sky changes with the local time, with a manual sky selector.
+The interface uses a sea-and-sky theme with dawn, day, dusk, and night states. The visual style is intentional: the website should feel reflective and organized rather than like a dense productivity dashboard.
 
-The app is designed for a single user and does not currently use a backend.
+## What the website currently does
 
-## Repository layout
+### Harbour / overview
 
-```text
-drydock/
-├── client/                 # Complete Next.js application
-│   ├── app/                # App Router pages and root layout
-│   ├── components/         # Shared UI and application state
-│   │   └── tasks/          # Task spaces, boards, and task details
-│   ├── public/             # Static public assets
-│   ├── package.json        # Client scripts and dependencies
-│   └── next.config.ts      # Static export configuration
-├── server/                 # Empty directory; no server is currently implemented
-└── README.md               # Minimal root README
-```
+The home page is the harbour. It gives a time-aware greeting and summarizes the user's current tasks, habits, focus state, and overall activity. The sky changes with the viewer's clock, and the scene includes moving water, an orb, stars, and voyage-related artwork.
 
-The actual application lives under `client/`. The root `server/` directory currently contains no files.
+### Tasks / todo
 
-## Technology
+The task area supports three main spaces:
 
-- **Next.js 16 App Router**
-- **React 19**
-- **JavaScript and JSX** for application components
-- **TypeScript** configuration for Next.js and type-aware tooling
-- **CSS Modules** in `client/components/Daymark.module.css`
-- **Global CSS** in `client/app/globals.css`
-- **Lucide React** for icons
-- **Fontsource** for Outfit and Ovo fonts
-- **Local Storage** for persistence
-- **Static export** through `next.config.ts`
+- **Personal tasks**: everyday work and personal priorities.
+- **Projects**: larger outcomes that require planning and coordination.
+- **Maintenance**: recurring or corrective work that keeps something functioning.
 
-The project uses `"use client"` for interactive components. The root layout is a server component that wraps the app in the client-side `TaskHabitProvider`.
+Personal tasks can use different techniques:
 
-## Pages and user flow
+- Eisenhower matrix for urgent/important sorting.
+- Eat the Frog for doing the hardest important task first.
+- Ivy Lee for ranking a small daily list.
 
-The app has five routes, all rendered through `TaskHabitDashboard`:
+Projects can use:
 
-| Route | View | Purpose |
-| --- | --- | --- |
-| `/` | Harbour / Overview | Today’s tasks and habits, daily progress, greeting, and voyage route |
-| `/todo` | Tasks | Create and manage personal tasks, project goals, and maintenance tasks |
-| `/habit` | Habits | Add habits, mark daily check-ins, view streaks, and inspect a calendar history |
-| `/focus` | Focus Voyage | Run a 15, 25, or 45-minute focus timer for a task or open sea |
-| `/cove` | Trophy Cove | View miles, ship level, islands, seven-day statistics, and strongest habit |
+- Waterfall
+- Scrum
+- Adaptive Project Framework (APF)
+- Critical Path
+- Kanban
 
-The bottom dock navigation links all five routes.
+Maintenance tasks can use preventive, condition-based, or corrective approaches.
 
-## Main application components
+The task UI includes task detail editing, subtasks, categories, history, methods, and space-specific views. A task can be marked complete, moved through the current workflow, and reviewed from history.
 
-### `TaskHabitProvider`
+### Project workspace
 
-`client/components/TaskHabitContext.jsx` is the central application state and action layer.
+The tagged [ProjectWorkspace.jsx](client/components/tasks/ProjectWorkspace.jsx) component is the current project detail workspace. It opens a selected project and provides tabs for:
 
-It owns:
+- Overview
+- Method
+- Plan
+- Timeline
+- Team
+- Risks
+- RACI
+- Notes
 
-- Tasks
-- Habits
-- Categories/tags
-- Today’s local calendar key
-- Focus timer
-- Focus arrival/finished-session state
-- Daily task/focus log
-- Miles/progress calculations
+The overview shows status, priority, visibility, project type, desired outcome, success criteria, schedule, budget/capacity, constraints, and owner.
 
-It also exposes actions through context:
+The method tab changes according to the selected project technique:
 
-- Add, complete, delete, and move tasks
-- Add and toggle subtasks
-- Mark a task as the daily “big catch”
-- Add, toggle, and delete habits
-- Add and delete categories/tags
-- Start and stop focus timers
+- Waterfall displays phase-gated delivery, approvals, change control, and release target.
+- Scrum displays sprint goal, sprint length, product owner, Scrum master, definition of done, and plan items.
+- APF displays hypothesis, experiment, learning goal, decision gate, and cycle length.
+- Critical Path displays deadline, float/buffer, critical milestone, schedule basis, dependencies, and a dependency timeline.
+- Kanban displays WIP limit, cycle-time goal, review cadence, flow columns, and bottlenecks.
 
-The provider loads saved data on mount, upgrades older saved task/habit formats, and writes changes to browser local storage. It uses local calendar dates rather than UTC so the day changes at the viewer’s midnight.
+The plan tab lets the user add and complete plan items. Timeline, team, risks, RACI, and notes provide supporting project information. The RACI table is initially generated from owner, team, stakeholders, and visibility values.
 
-### `TaskHabitDashboard`
-
-`client/components/TaskHabitDashboard.jsx` chooses which page view to render based on the `view` prop. It also contains the page-specific UI for:
-
-- Harbour overview
-- Habits
-- Focus timer
-- Trophy Cove
-- The animated scene, sky, navigation, celebration, and lighthouse visuals
-
-### Task system
-
-The task system is divided into three task spaces:
-
-1. **Personal Tasks** — personal work and daily life
-2. **Project Goals** — larger projects and milestones
-3. **Maintenance** — preventative, condition-based, and corrective care
-
-The task chooser is implemented by `TaskPorts.jsx`. It remembers the selected space in local storage.
-
-`TaskSpace.jsx` is a shared task-space form/list component. It supports:
-
-- A technique selector
-- Task title, category/tag, time, and optional due date
-- Technique-specific controls
-- Category/tag filtering and creation
-- Technique-specific board rendering
-- Task cards and empty states
-
-The techniques are defined in `components/tasks/techniques.js`:
-
-- Personal: Eisenhower, Eat the Frog, and Ivy Lee
-- Project: Waterfall, Scrum, Adaptive/APF, Critical Path, and Kanban
-- Maintenance: Preventive, Condition-based, and Corrective
-
-The current UI implements special board behavior for:
-
-- Eisenhower quadrants
-- Eat the Frog
-- Project and maintenance card lists
-
-The task detail screen is `TaskDetail.jsx`. It supports subtasks, completion, deleting tasks, the daily big catch, and Eisenhower quadrant movement.
-
-### TimePicker
-
-`client/components/TimePicker.jsx` is the custom time control used by the shared task form.
-
-It:
-
-- Accepts a 24-hour `"HH:MM"` value or an empty string
-- Displays the value as a 12-hour AM/PM time
-- Opens a three-column control for hour, minute, and AM/PM
-- Steps hours within the selected AM/PM period
-- Steps minutes in five-minute increments
-- Uses the current rounded-up time when opening an empty picker
-- Supports Clear, Done, outside-click closing, and Escape-key closing
-- Uses accessible labels and `aria-live` for the selected values
-
-It is imported by `components/tasks/TaskSpace.jsx` and rendered in the task creation form.
+This workspace is currently a front-end implementation. It reads project data supplied by the task context and updates subtasks through the context's data functions. It does not yet provide a server-side project database or collaboration service.
 
 ### Habits
 
-Habits contain:
+The habits page supports recurring routines, streaks, completion history, and habit-specific scheduling. Habit data is stored locally in the browser.
 
-- A name and icon
-- A creation date
-- A history array of completed local date keys
+### Focus
 
-The provider calculates:
+The focus page provides a timer and focus-session workflow. A task can be selected for focus, and the timer state is saved locally so the current focus session can survive a page reload.
 
-- Whether the habit is done today
-- Current streak
-- Best streak
-- A one-missed-day-per-week “storm shelter” rule
-- The start date
+### Cove
 
-The habit UI includes a weekly list, a lighthouse visualization, a month calendar, and history correction by tapping a day.
+The cove page provides a separate personal/reflective area connected to the same application state. It is currently part of the visual and navigation experience alongside the task, habit, and focus pages.
 
-### Focus timer
+## Current implementation state
 
-The focus page starts a timer that is persisted in local storage. If the user navigates away or closes/reopens the app, the provider checks the saved timer end time and records the session when it has finished.
+The application is a Next.js App Router project in `client/`. It uses React client components and a shared `TaskHabitProvider` for application state.
 
-Completed focus sessions are logged in `daymark-log`. The focus timer can be associated with a task, and the page offers to mark that task complete when the session arrives.
+Current work is focused on:
 
-### Progress and rewards
+- Expanding project work from a task card into a complete project workspace.
+- Supporting method-specific project views rather than using one generic project form.
+- Keeping task, project, maintenance, habit, focus, and history behavior connected through shared browser state.
+- Maintaining a calm sea-voyage visual language across desktop and mobile layouts.
+- Refining CSS and responsive behavior, including the large shared `Daymark.module.css` stylesheet.
 
-Miles are calculated from:
-
-- 10 miles per completed task
-- 20 miles per completed “big catch”
-- 3 miles per habit check-in
-- 1 mile per five focus minutes
-
-The `Cove` view converts miles into ship levels:
-
-- Dinghy: 0 miles
-- Cutter: 30 miles
-- Schooner: 80 miles
-- Galleon: 150 miles
-
-The Cove also reveals islands at 50-mile intervals and shows seven-day task, habit, and focus statistics.
+The project workspace is one of the active development areas. It already contains the overview, method, plan, timeline, team, risks, RACI, and notes surfaces, but it currently relies on setup fields and browser data rather than a backend.
 
 ## Data and persistence
 
-There is no database or API. All application data is stored in the browser’s `localStorage`.
+The application currently stores user data in browser `localStorage`. The shared context persists data such as:
 
-Important storage keys include:
+- Tasks
+- Habits
+- Categories
+- Completion/history log
+- Focus timer state
 
-- `daymark-tasks`
-- `daymark-habits`
-- `daymark-categories`
-- `daymark-log`
-- `daymark-timer`
-- `daymark-space`
-- `daymark-sky`
-- `daymark-technique-personal`
-- `daymark-technique-project`
-- `daymark-technique-maintenance`
+The local storage keys are prefixed with `daymark-`.
 
-Data is local to the browser/profile where it was created. Clearing browser storage removes the app’s saved data. The provider catches storage failures and lets the app continue in memory for the current visit.
+This means:
 
-The provider includes upgrade functions for older saved tasks and habits. Older saved task IDs are converted to strings, missing task fields receive defaults, old habit streak/done formats are converted into history dates, and missing creation dates are inferred.
+- Data stays on the current browser/profile.
+- Data is not automatically synchronized across devices.
+- Clearing browser storage removes the saved application data.
+- There is no account, authentication, server database, or cross-user collaboration yet.
 
-## Navigation and detail screens
+## Architecture
 
-Task and habit detail screens use URL hashes rather than separate routes:
+- `client/app/` contains the Next.js routes:
+  - `/` harbour overview
+  - `/todo` tasks
+  - `/habit` habits
+  - `/focus` focus timer
+  - `/cove` cove
+- `client/components/TaskHabitDashboard.jsx` chooses the active page/view and provides the main navigation dock.
+- `client/components/TaskHabitContext.jsx` owns shared application state and browser persistence.
+- `client/components/tasks/` contains task spaces, project workspace, project goals, maintenance workspace, boards, history, methods, and task detail components.
+- `client/components/Daymark.module.css` contains the shared visual styles for the application.
+- `client/components/shared.jsx` contains shared UI pieces such as headers and portholes.
+- `client/components/tasks/techniques.js` defines available task/project/maintenance methods.
 
-- A task detail URL looks like `/todo#task-id`
-- A habit detail URL looks like `/habit#habit-id`
+## Current limitations
 
-The `useDetail()` helper reads the hash, listens for hash/pop-state changes, and gives the detail screen a close action. The close action uses browser history when a detail was opened from the current page, allowing the phone back button to work naturally.
+- No server-side database.
+- No authentication or accounts.
+- No cloud sync or multi-device access.
+- No real-time team collaboration.
+- No external calendar, notification, or project-management integrations.
+- Project RACI and method views are front-end presentations generated from setup fields.
+- Project workspace changes are currently local to the browser state.
 
-## Styling and visual system
-
-The app uses a maritime visual theme:
-
-- Animated water layers
-- A sun/moon and stars
-- Dawn, day, dusk, and night phases
-- A ship illustration that changes with the player’s level
-- A voyage route with buoys and a moving ship
-- Lighthouse visuals
-- Porthole progress
-- Celebration fireworks and a gull
-
-`Daymark.module.css` contains the main component styling. `globals.css` contains resets and font variables. The sky mode can follow the viewer’s clock or remain manually selected.
-
-## Build and run
-
-From the repository root:
+## Running the website
 
 ```bash
 cd client
@@ -248,38 +151,9 @@ npm run dev
 
 Open `http://localhost:3000`.
 
-Other scripts:
+For a production build:
 
 ```bash
+cd client
 npm run build
-npm start
 ```
-
-The Next.js configuration sets:
-
-```ts
-output: "export"
-trailingSlash: true
-```
-
-This means the app is built as static files in `client/out/`. `client/out/` is generated output and is ignored by Git.
-
-## Current limitations
-
-- There is no backend, account system, database, synchronization, or cloud backup.
-- Data is tied to one browser profile and one device.
-- The root `server/` directory is empty.
-- The project currently uses a mix of “Drydock” and “Daymark” naming.
-- The static export is intended for a client-only app; server APIs or database-backed features would require a new architecture.
-- The project is primarily a single-user personal productivity app.
-
-## Where to start when changing the project
-
-- Add or change pages: `client/app/*/page.js`
-- Change shared state/actions/persistence: `client/components/TaskHabitContext.jsx`
-- Change page switching or page-specific UI: `client/components/TaskHabitDashboard.jsx`
-- Change task spaces/forms/techniques: `client/components/tasks/`
-- Change shared UI such as headers, ships, voyage routes, and detail navigation: `client/components/shared.jsx`
-- Change the custom task time control: `client/components/TimePicker.jsx`
-- Change the visual theme: `client/components/Daymark.module.css` and `client/app/globals.css`
-- Change static-export settings: `client/next.config.ts`

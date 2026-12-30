@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Plus, ShieldAlert, Users } from "lucide-react";
 import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
+import WaterfallPassage from "./WaterfallPassage";
 import s from "../Daymark.module.css";
 
 const tabs = [
@@ -27,7 +28,6 @@ export default function ProjectWorkspace({ task, data, close }) {
   };
   const current = tabs.find((x) => x[0] === tab);
   const config = task.methodConfig ?? {};
-  const waterfallPhases = (config.phases || "Discovery, Design, Build, Verify, Release").split(",").map((x) => x.trim()).filter(Boolean);
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
 
   return (
@@ -54,11 +54,7 @@ export default function ProjectWorkspace({ task, data, close }) {
           </>
         )}
         {tab === "method" && task.technique === "waterfall" && (
-          <div className={s.methodView}>
-            <div className={s.methodLead}><b>Phase-gated delivery</b><p>Move through approved phases in sequence. Scope changes use the change-control rule below.</p></div>
-            <div className={s.phaseGrid}>{waterfallPhases.map((name, i) => <div key={name} className={s.phaseCard}><span>Phase {i + 1}</span><b>{name}</b><small>{i === 0 ? "Current" : "Locked until approval"}</small></div>)}</div>
-            <div className={s.projectDetailGrid}><div className={s.glass}><h2>Approvals</h2><p>{config.approvals || "No approval chain added."}</p></div><div className={s.glass}><h2>Change control</h2><p>{config.changeControl || "No change-control rule added."}</p></div><div className={s.glass}><h2>Release target</h2><p>{config.releaseTarget || task.endDate || "Not set"}</p></div></div>
-          </div>
+          <WaterfallPassage key={task.id} task={task} data={data} />
         )}
         {tab === "method" && task.technique === "scrum" && (
           <div className={s.methodView}>
