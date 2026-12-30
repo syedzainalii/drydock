@@ -258,10 +258,11 @@ npm start
 The Next.js configuration sets:
 
 ```ts
+output: "export"
 trailingSlash: true
 ```
 
-The project now uses normal Next.js server mode. `npm run build` generates `.next/`, which is ignored by Git. `npm start` serves the production build.
+This means the app is built as static files in `client/out/`. `client/out/` is generated output and is ignored by Git.
 
 ## Current limitations
 
@@ -269,7 +270,7 @@ The project now uses normal Next.js server mode. `npm run build` generates `.nex
 - Data is tied to one browser profile and one device.
 - The root `server/` directory is empty.
 - The project currently uses a mix of “Drydock” and “Daymark” naming.
-- The app is currently a client-only localStorage app; server APIs or database-backed features would require a new architecture.
+- The static export is intended for a client-only app; server APIs or database-backed features would require a new architecture.
 - The project is primarily a single-user personal productivity app.
 
 ## Where to start when changing the project
