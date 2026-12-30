@@ -150,16 +150,46 @@ export function TaskHabitProvider({ children }) {
   useEffect(() => { if (loaded) write("daymark-log", log); }, [log, loaded]);
   useEffect(() => { if (loaded) write("daymark-timer", timer); }, [timer, loaded]);
 
-  // Remember finished tasks, so miles survive after a task leaves the screen.
+
+  // Remember finished tasks, including their original task data and position.
   useEffect(() => {
     if (!loaded) return;
+
     setLog((old) => {
       const known = new Set(tasks.map((t) => t.id));
+
       const finished = tasks
-        .filter((t) => t.done)
-        .map((t) => ({ id: t.id, title: t.title, day: t.doneOn, big: Boolean(t.big), space: t.space, category: t.category, technique: t.technique }));
-      return { ...old, tasks: [...old.tasks.filter((e) => !known.has(e.id)), ...finished] };
+        .map((t, index) => ({
+          ...t,
+          id: t.id,
+          title: t.title,
+          day: t.doneOn,
+          big: Boolean(t.big),
+          space: t.space,
+          category: t.category,
+          technique: t.technique,
+
+          // Save the complete original task and its position.
+          taskSnapshot: { ...t },
+          originalIndex: index,
+        }))
+        .filter((t) => t.done);
+
+      return {
+        ...old,
+        tasks: [
+          ...old.tasks.filter((e) => !known.has(e.id)),
+          ...finished,
+        ],
+      };
     });
+  }, [tasks, loaded]);
+
+
+    // Note the moment each task was finished, for the 5 second window.
+  useEffect(() => {
+    if (!loaded || !tasks.some((t) => t.done !== Boolean(t.doneAt))) return;
+    setTasks((all) => all.map((t) => ({ ...t, doneAt: t.done ? t.doneAt ?? Date.now() : null })));
   }, [tasks, loaded]);
 
   // Finish the focus session even if you are on another Daymark page.
@@ -233,6 +263,63 @@ export function TaskHabitProvider({ children }) {
         subtasks: t.subtasks.map((s) => ({ ...s, done: !t.done })),
       }));
     },
+
+    // Restore a completed task to its original position.
+    restoreTask(historyEntry) {
+      const snapshot = historyEntry.taskSnapshot;
+
+      if (!snapshot) {
+        // Fallback for older history entries.
+        editTask(historyEntry.id, (t) => ({
+          ...t,
+          done: false,
+          doneOn: null,
+          doneAt: null,
+          subtasks: t.subtasks.map((s) => ({
+            ...s,
+            done: false,
+          })),
+        }));
+        return;
+      }
+
+      const restoredTask = {
+        ...snapshot,
+        done: false,
+        doneOn: null,
+        doneAt: null,
+        subtasks: (snapshot.subtasks ?? []).map((s) => ({
+          ...s,
+          done: false,
+        })),
+      };
+
+      setTasks((all) => {
+        const existingIndex = all.findIndex(
+          (t) => t.id === restoredTask.id
+        );
+
+        // If the task still exists, restore it in place.
+        if (existingIndex !== -1) {
+          return all.map((t, index) =>
+            index === existingIndex ? restoredTask : t
+          );
+        }
+
+        // If it was deleted, insert it at its original position.
+        const next = [...all];
+
+        const position = Math.max(
+          0,
+          Math.min(historyEntry.originalIndex ?? next.length, next.length)
+        );
+
+        next.splice(position, 0, restoredTask);
+
+        return next;
+      });
+    },
+
     deleteTask(id) {
       setTasks((all) => all.filter((t) => t.id !== id));
     },

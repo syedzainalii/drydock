@@ -5,8 +5,10 @@ import { Check, Plus, X } from "lucide-react";
 import { Header, markOpened } from "../shared";
 import { DEFAULT_QUADRANT, IVY_LIMIT, ivyLists, quadrants, techniqueName, techniques } from "./techniques";
 import { shift } from "../TaskHabitContext";
+import MethodGuide from "./MethodGuide";
 import TimePicker from "../TimePicker";
 import s from "../Daymark.module.css";
+
 
 // The parts every category shares: technique picker, add form, tags and list.
 // Each category file passes its own wording and its own card design.
@@ -172,12 +174,16 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
             {tagRow}
             <div className={s.boardLayout}>
               <Board tasks={visible} all={mine} listDay={listDay} onListDay={setListDay} onIvy={data.setIvyList} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onFrog={data.setFrog} onToggleStep={data.toggleSubtask} onAdd={addTo} />
-              {form}
+              <div className={s.side}>
+                {form}
+                <MethodGuide space={space} technique={technique} />
+              </div>
             </div>
           </>
         ) : (
           <>
             {form}
+            <MethodGuide space={space} technique={technique} />
             {tagRow}
             <ul className={listClass}>
               {visible.map((t) => (

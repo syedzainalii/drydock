@@ -8,6 +8,7 @@ import {
 import { useTaskHabit, fromKey, toKey, shift } from "./TaskHabitContext";
 import { Header, Porthole, Ship, Voyage, markOpened, shipLevel, ships, useDetail } from "./shared";
 import Tasks from "./tasks/TaskPorts";
+import Departures from "./tasks/Departures";
 import s from "./Daymark.module.css";
 import SkySwitch, { useSky } from "./SkySwitch";
 
@@ -63,7 +64,10 @@ export default function TaskHabitDashboard({ view = "overview" }) {
         {!data.loaded ? (
           <p className={s.empty}>Casting off…</p>
         ) : view === "todo" ? (
-          <Tasks data={data} />
+          <>
+            <Tasks data={data} />
+            <Departures data={data} />
+          </>
         ) : view === "habit" ? (
           <Habits data={data} />
         ) : view === "focus" ? (
