@@ -347,6 +347,9 @@ export function TaskHabitProvider({ children }) {
       if (!title.trim()) return;
       editTask(id, (t) => ({ ...t, title: title.trim() }));
     },
+    updateProject(id, change) {
+      editTask(id, (t) => ({ ...t, ...change }));
+    },
     renameSubtask(taskId, id, title) {
       editTask(taskId, (t) => ({
         ...t,

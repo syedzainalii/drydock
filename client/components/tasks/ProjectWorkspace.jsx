@@ -7,7 +7,7 @@ import { techniques } from "./techniques";
 import s from "../Daymark.module.css";
 
 const tabs = [
-  ["overview", "Overview", CircleDot], ["plan", "Plan", ClipboardList], ["timeline", "Timeline", CalendarDays],
+  ["overview", "Overview", CircleDot], ["method", "Method", ClipboardList], ["plan", "Plan", ClipboardList], ["timeline", "Timeline", CalendarDays],
   ["team", "Team", Users], ["risks", "Risks", ShieldAlert], ["raci", "RACI", Check], ["notes", "Notes", FileText],
 ];
 
@@ -26,6 +26,9 @@ export default function ProjectWorkspace({ task, data, close }) {
     setStep("");
   };
   const current = tabs.find((x) => x[0] === tab);
+  const config = task.methodConfig ?? {};
+  const waterfallPhases = (config.phases || "Discovery, Design, Build, Verify, Release").split(",").map((x) => x.trim()).filter(Boolean);
+  const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
 
   return (
     <>
@@ -49,6 +52,44 @@ export default function ProjectWorkspace({ task, data, close }) {
               <div className={s.glass}><h2>Owner</h2><p>{task.owner || "No owner assigned."}</p></div>
             </div>
           </>
+        )}
+        {tab === "method" && task.technique === "waterfall" && (
+          <div className={s.methodView}>
+            <div className={s.methodLead}><b>Phase-gated delivery</b><p>Move through approved phases in sequence. Scope changes use the change-control rule below.</p></div>
+            <div className={s.phaseGrid}>{waterfallPhases.map((name, i) => <div key={name} className={s.phaseCard}><span>Phase {i + 1}</span><b>{name}</b><small>{i === 0 ? "Current" : "Locked until approval"}</small></div>)}</div>
+            <div className={s.projectDetailGrid}><div className={s.glass}><h2>Approvals</h2><p>{config.approvals || "No approval chain added."}</p></div><div className={s.glass}><h2>Change control</h2><p>{config.changeControl || "No change-control rule added."}</p></div><div className={s.glass}><h2>Release target</h2><p>{config.releaseTarget || task.endDate || "Not set"}</p></div></div>
+          </div>
+        )}
+        {tab === "method" && task.technique === "scrum" && (
+          <div className={s.methodView}>
+            <div className={s.methodLead}><b>Sprint command center</b><p>Keep the sprint goal visible, protect the backlog, and end with a review and retrospective.</p></div>
+            <div className={s.scrumGrid}><div className={s.glass}><h2>Sprint goal</h2><p>{config.sprintGoal || "No sprint goal added."}</p></div><div className={s.glass}><h2>Sprint length</h2><p>{config.sprintLength || "2 weeks"}</p></div><div className={s.glass}><h2>Product owner</h2><p>{config.productOwner || task.owner || "Not assigned"}</p></div><div className={s.glass}><h2>Scrum master</h2><p>{config.scrumMaster || "Not assigned"}</p></div></div>
+            <div className={s.glass}><h2>Definition of done</h2><p>{config.definitionOfDone || "No definition of done added."}</p></div>
+            <div className={s.planList}>{task.subtasks.map((x, i) => <button key={x.id} type="button" aria-pressed={x.done} onClick={() => data.toggleSubtask(task.id, x.id)}><span>{i + 1}</span><b>{x.title}</b><Check size={18} /></button>)}</div>
+          </div>
+        )}
+        {tab === "method" && task.technique === "apf" && (
+          <div className={s.methodView}>
+            <div className={s.methodLead}><b>Adaptive cycle</b><p>Test a hypothesis, capture evidence, and decide whether to continue, change, or stop.</p></div>
+            <div className={s.cycleGrid}><div className={s.glass}><h2>Hypothesis</h2><p>{config.hypothesis || "No hypothesis added."}</p></div><div className={s.glass}><h2>Experiment</h2><p>{config.experiment || "No experiment added."}</p></div><div className={s.glass}><h2>Learning goal</h2><p>{config.learningGoal || "No learning goal added."}</p></div><div className={s.glass}><h2>Decision gate</h2><p>{config.decisionGate || "No decision gate added."}</p></div></div>
+            <div className={s.methodSignal}><b>{config.cycleLength || "2 weeks"} cycle</b><span>Evidence → Learn → Decide → Adapt</span></div>
+          </div>
+        )}
+        {tab === "method" && task.technique === "cpm" && (
+          <div className={s.methodView}>
+            <div className={s.methodLead}><b>Critical-path schedule</b><p>Protect the longest dependency chain. Changes to critical work immediately affect the finish date.</p></div>
+            <div className={s.projectDetailGrid}><div className={s.glass}><h2>Deadline</h2><p>{config.deadline || task.endDate || "Not set"}</p></div><div className={s.glass}><h2>Float / buffer</h2><p>{config.float || "Not set"}</p></div><div className={s.glass}><h2>Critical milestone</h2><p>{config.criticalMilestone || "Not set"}</p></div><div className={s.glass}><h2>Schedule basis</h2><p>{config.scheduleBasis || "Not set"}</p></div></div>
+            <div className={s.glass}><h2>Dependencies</h2><p>{config.dependencies || "No dependency chain added."}</p></div>
+            <div className={s.timeline}>{task.subtasks.map((x, i) => <div key={x.id} data-done={x.done}><span>Dependency {i + 1}</span><b>{x.title}</b><small>{x.done ? "Complete" : "Critical-path work"}</small></div>)}</div>
+          </div>
+        )}
+        {tab === "method" && task.technique === "kanban" && (
+          <div className={s.methodView}>
+            <div className={s.methodLead}><b>Flow board</b><p>Limit work in progress, expose bottlenecks, and improve cycle time continuously.</p></div>
+            <div className={s.flowStats}><div><b>{config.wipLimit || "3"}</b><span>WIP limit</span></div><div><b>{config.cycleTimeGoal || "Not set"}</b><span>Cycle-time goal</span></div><div><b>{config.cadence || "Weekly"}</b><span>Review cadence</span></div></div>
+            <div className={s.flowColumns}>{kanbanColumns.map((name) => <div key={name}><b>{name}</b>{task.subtasks.map((x) => <button key={x.id} type="button" onClick={() => data.toggleSubtask(task.id, x.id)}>{x.title}</button>)}</div>)}</div>
+            <div className={s.glass}><h2>Known bottleneck</h2><p>{config.bottleneck || "No bottleneck identified."}</p></div>
+          </div>
         )}
         {tab === "plan" && (
           <>
