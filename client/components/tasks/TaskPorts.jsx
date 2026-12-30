@@ -65,6 +65,7 @@ export default function TaskPorts({ data }) {
   return (
     <>
       {current && (
+        <>
           <div className={s.helmRow}>
             <button type="button" className={s.helm} onClick={() => setHelm(true)} aria-haspopup="dialog">
               <ShipWheel size={22} />
@@ -74,6 +75,8 @@ export default function TaskPorts({ data }) {
               <History size={20} />
             </button>
           </div>
+          <current.Screen key={current.id} data={data} />
+        </>
       )}
 
             {history && <HistoryPanel entries={data.log.tasks} today={data.today} onClose={() => setHistory(false)} />}
