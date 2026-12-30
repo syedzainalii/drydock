@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
 import { Header, markOpened } from "../shared";
-import { DEFAULT_QUADRANT, quadrants, techniqueName, techniques } from "./techniques";
+import { DEFAULT_QUADRANT, IVY_LIMIT, ivyLists, quadrants, techniqueName, techniques } from "./techniques";
+import { shift } from "../TaskHabitContext";
 import TimePicker from "../TimePicker";
 import s from "../Daymark.module.css";
 
@@ -23,6 +24,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
   const [quadrant, setQuadrant] = useState(DEFAULT_QUADRANT);
   const [due, setDue] = useState("");
   const [isFrog, setIsFrog] = useState(false);
+  const [listDay, setListDay] = useState("today"); // Ivy Lee: today, tomorrow or waiting
   const nameInput = useRef(null);
 
   useEffect(() => {
@@ -52,9 +54,19 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
 
   const addTo = (id) => {
     if (technique === "frog") setIsFrog(true);
+    else if (technique === "ivylee") setListDay(id);
     else setQuadrant(id);
     nameInput.current.focus({ preventScroll: true });
     nameInput.current.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  // The date a new Ivy Lee task belongs to, or nothing if it should wait.
+  const ivyDate = () => {
+    if (listDay === "waiting") return null;
+    const lists = ivyLists(mine, data.today);
+    const used = listDay === "today" ? lists.today.length : lists.carried + lists.tomorrow.length;
+    if (used >= IVY_LIMIT) return null;
+    return listDay === "today" ? data.today : shift(data.today, 1);
   };
 
   const submit = (event) => {
@@ -65,6 +77,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
       ...(Board && { due }),
       ...(technique === "eisenhower" && { quadrant }),
       ...(Board && { big: isFrog }),
+      ...(technique === "ivylee" && { ivyDay: ivyDate() }),
     });
     setName("");
     setTime("");
@@ -112,6 +125,13 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
                 {quadrants.map((q) => <option key={q.id} value={q.id}>{q.numeral}. {q.name}</option>)}
               </select>
             )}
+            {technique === "ivylee" && Board && (
+              <select className={s.full} aria-label="Ivy Lee list" value={listDay} onChange={(e) => setListDay(e.target.value)}>
+                <option value="today">Add to today&apos;s six</option>
+                <option value="tomorrow">Add to tomorrow&apos;s six</option>
+                <option value="waiting">Keep it waiting</option>
+              </select>
+            )}
             {Board && (
               <label className={`${s.full} ${s.check}`}>
                 <input type="checkbox" checked={isFrog} onChange={(e) => setIsFrog(e.target.checked)} /> Eat the frog: make this today&apos;s frog 🐸
@@ -151,7 +171,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
           <>
             {tagRow}
             <div className={s.boardLayout}>
-              <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onFrog={data.setFrog} onToggleStep={data.toggleSubtask} onAdd={addTo} />
+              <Board tasks={visible} all={mine} listDay={listDay} onListDay={setListDay} onIvy={data.setIvyList} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onFrog={data.setFrog} onToggleStep={data.toggleSubtask} onAdd={addTo} />
               {form}
             </div>
           </>

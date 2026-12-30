@@ -5,13 +5,14 @@ import EisenhowerBoard from "./EisenhowerBoard";
 import FrogPond from "./FrogPond";
 import TaskSpace from "./TaskSpace";
 import s from "../Daymark.module.css";
+import IvyBoard from "./IvyBoard";
 
 export default function PersonalTasks({ data }) {
   return (
     <TaskSpace
       space="personal"
       data={data}
-      boards={{ eisenhower: EisenhowerBoard, frog: FrogPond }}
+      boards={{ eisenhower: EisenhowerBoard, frog: FrogPond, ivylee: IvyBoard }}
       eyebrow="Your constellations"
       title="Personal Tasks"
       placeholder="Something for yourself…"

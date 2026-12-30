@@ -30,3 +30,17 @@ export const quadrants = [
   { id: "q4", numeral: "IV", name: "Not Urgent & Unimportant" },
 ];
 export const DEFAULT_QUADRANT = "q2";
+
+// Ivy Lee: up to six ranked tasks. Unfinished ones carry into the next day.
+export const IVY_LIMIT = 6;
+
+export function ivyLists(tasks, today) {
+  const ranked = (a, b) => a.ivyDay.localeCompare(b.ivyDay) || a.ivyRank - b.ivyRank;
+  const now = tasks.filter((t) => t.ivyDay && t.ivyDay <= today).sort(ranked).slice(0, IVY_LIMIT);
+  const carried = now.filter((t) => !t.done).length;
+  const next = tasks
+    .filter((t) => t.ivyDay > today && !t.done)
+    .sort(ranked)
+    .slice(0, IVY_LIMIT - carried);
+  return { today: now, tomorrow: next, carried };
+}

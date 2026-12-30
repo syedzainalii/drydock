@@ -200,15 +200,27 @@ export function TaskHabitProvider({ children }) {
     stopFocus() {
       setTimer(null);
     },
-    addTask({ title, category, time, space, technique, raci, quadrant, due, big }) {
+    addTask({ title, category, time, space, technique, raci, quadrant, due, big, ivyDay }) {
       if (!title.trim()) return;
       // Only one frog / big catch a day.
       const eaten = tasks.some((t) => t.big && t.done && t.doneOn === todayKey());
       const isBig = Boolean(big) && !eaten;
       setTasks((all) => [
         ...(isBig ? all.map((t) => ({ ...t, big: t.done ? t.big : false })) : all),
-        { big: isBig, id: newId(), title: title.trim(), category, time: time || "Anytime", done: false, doneOn: null, subtasks: [], space, technique, raci: Boolean(raci), quadrant, due: due || null },
+        { big: isBig, id: newId(), title: title.trim(), category, time: time || "Anytime", done: false, doneOn: null, subtasks: [], space, technique, raci: Boolean(raci), quadrant, due: due || null, ivyDay: ivyDay || null, ivyRank: Date.now() },
       ]);
+    },
+    // Saves one Ivy Lee list (today's or a future one) in the given order.
+    setIvyList(ids, day) {
+      const future = day > todayKey();
+      setTasks((all) =>
+        all.map((t) => {
+          const rank = ids.indexOf(t.id);
+          if (rank >= 0) return { ...t, ivyDay: day, ivyRank: rank };
+          const sameList = t.ivyDay && t.ivyDay > todayKey() === future;
+          return sameList ? { ...t, ivyDay: null } : t;
+        }),
+      );
     },
     moveTask(id, quadrant) {
       editTask(id, (t) => ({ ...t, quadrant }));

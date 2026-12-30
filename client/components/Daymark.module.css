@@ -460,3 +460,28 @@
   .boardLayout .pond { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .boardLayout .pond .quad { height: clamp(380px, calc(100vh - 350px), 620px); height: clamp(380px, calc(100dvh - 350px), 620px); }
 }
+
+/* ---------- Ivy Lee: six lanterns ---------- */
+.ivy { --q: #9a5b00; }
+.root[data-phase="night"] .ivy { --q: #ffd166; }
+.ivyTabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.root .ivyTabs button { flex: 1; min-height: 38px; border: 1px solid var(--line); border-radius: 12px; font-size: 0.85rem; }
+.root .ivyTabs button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); font-weight: 600; }
+.root .ivyNote { margin: 0 0 8px !important; text-align: center; font-size: 0.8rem; color: var(--muted); }
+.ivy ol { display: flex; flex-direction: column; flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; gap: 4px; list-style: none; }
+.root .quad.ivy li { flex: none; align-items: center; gap: 2px; border: 1px solid transparent; border-radius: 14px; }
+.root .quad.ivy li[data-now="true"] { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 18%, transparent); box-shadow: inset 0 0 14px color-mix(in srgb, var(--gold) 30%, transparent); }
+.root .quad.ivy li[data-dragging="true"] { border-color: var(--accent); background: var(--sheet); }
+.ivy li i { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 6px; border: 2px solid var(--q); border-radius: 50%; font-style: normal; font-size: 0.8rem; font-weight: 600; color: var(--q); }
+.ivy li[data-now="true"] i, .ivy li[data-done="true"] i { border-color: var(--gold); background: var(--gold); color: #231600; }
+.root .quad.ivy li > .grip { width: 24px; height: 44px; }
+.root .quad.ivy li > .ivyTick { display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--q); border-radius: 50%; }
+.root .quad.ivy li > .ivyTick[aria-checked="true"] { background: var(--gold); border-color: var(--gold); color: #231600; }
+.root .quad li > .ivyRemove { display: grid; place-items: center; flex: none; width: 30px; height: 40px; color: var(--muted); }
+.root .quad .ivyEmpty button { display: flex; align-items: center; gap: 6px; width: 100%; height: 42px; padding: 0 0 0 26px; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); font-size: 0.85rem; }
+.root .quad .ivyEmpty i { width: 24px; height: 24px; border-style: dashed; }
+.boardLayout .form.boardForm [aria-label="Ivy Lee list"] { grid-column: 1 / -1; }
+
+@media (min-width: 900px) {
+  .boardLayout .pond .quad.ivy { height: clamp(420px, calc(100dvh - 350px), 620px); }
+}
