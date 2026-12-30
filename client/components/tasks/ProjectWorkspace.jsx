@@ -7,6 +7,7 @@ import { techniques } from "./techniques";
 import WaterfallPassage from "./WaterfallPassage";
 import ProjectForm, { generatedRaci, normalizeProject } from "./ProjectForm";
 import s from "../Daymark.module.css";
+import { Notes, Overview, Plan, Raci, Risks, Team, Timeline } from "./ProjectTabs";
 
 const tabs = [
   ["overview", "Overview", CircleDot], ["method", "Method", ClipboardList], ["plan", "Plan", ClipboardList], ["timeline", "Timeline", CalendarDays],
