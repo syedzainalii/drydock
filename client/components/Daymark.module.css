@@ -341,7 +341,7 @@
 .projectSetup { width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--sky); }
 .setupTop { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .setupTop h2 { font-size: 2rem; }
-.setupSteps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; }
+.setupSteps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; }
 .setupSteps button { display: grid; place-items: center; gap: 4px; min-height: 58px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); font-size: .72rem; }
 .setupSteps button span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: var(--on-accent); }
 .setupSteps button[aria-current="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--glass)); }
@@ -364,6 +364,12 @@
 .phaseEditorRow { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
 .phaseEditorRow label { display: grid; gap: 5px; font-size: .82rem; font-weight: 600; }
 .workspaceHeaderActions { display: flex; align-items: center; gap: 12px; }
+.raciEditor { display: grid; gap: 12px; }
+.raciEditorTable { overflow-x: auto; }
+.raciEditorTable .raci { min-width: 900px; }
+.raciEditorTable .raci input { min-height: 36px; padding: 0 8px; border-radius: 8px; }
+.raciEditorTable .raci td:last-child { width: 48px; text-align: center; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .projectTabs { display: flex; gap: 7px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
 .projectTabs button { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); }
 .projectTabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -380,6 +386,23 @@
 .planList button svg { opacity: .25; }
 .planList button[aria-pressed="true"] { border-color: var(--gold); }
 .planList button[aria-pressed="true"] svg { opacity: 1; color: var(--gold); }
+.planAddForm { display: grid; gap: 8px; margin-bottom: 16px; }
+.planAddForm .row { margin-bottom: 0; }
+.planDetailsToggle { display: inline-flex; align-items: center; gap: 5px; width: fit-content; min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); color: var(--muted); font-size: .78rem; }
+.planDetailsGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
+.planDetailsGrid label, .planDetails label { display: grid; gap: 5px; font-size: .78rem; font-weight: 600; }
+.planDetailsGrid textarea, .planDetails textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--glass); resize: vertical; color: var(--ink); }
+.planItem { display: grid; gap: 8px; }
+.planRow { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.planRow > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--on-accent); }
+.planComplete { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; min-width: 0; padding: 0; text-align: left; }
+.planComplete b { overflow-wrap: anywhere; font-weight: 500; }
+.planComplete svg { opacity: .25; }
+.planComplete[aria-pressed="true"] { color: var(--gold); }
+.planComplete[aria-pressed="true"] svg { opacity: 1; color: var(--gold); }
+.planInfo { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--glass); color: var(--accent); }
+.planDetails { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.planDetailsActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .timeline { display: grid; gap: 10px; }
 .timeline > div { display: grid; gap: 3px; padding: 14px; border-left: 3px solid var(--line); background: var(--glass); border-radius: 0 14px 14px 0; }
 .timeline > div[data-done="true"] { border-color: var(--gold); }
@@ -518,6 +541,7 @@
   .editActions button { flex: 1; }
   .workspaceHeaderActions { align-items: flex-end; flex-direction: column-reverse; gap: 8px; }
   .workspaceHeaderActions .primary { min-height: 44px; padding: 0 14px; }
+  .planDetailsGrid { grid-template-columns: 1fr; }
 }
 /* Time picker with up and down buttons */
 .timePicker { position: relative; min-width: 0; }

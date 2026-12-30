@@ -393,9 +393,17 @@ export function TaskHabitProvider({ children }) {
     deleteTask(id) {
       setTasks((all) => all.filter((t) => t.id !== id));
     },
-    addSubtask(taskId, title) {
+    addSubtask(taskId, title, details = {}) {
       if (!title.trim()) return;
-      editTask(taskId, (t) => settle(t, [...t.subtasks, { id: newId(), title: title.trim(), done: false }]));
+      editTask(taskId, (t) => settle(t, [...t.subtasks, {
+        id: newId(),
+        title: title.trim(),
+        done: false,
+        description: details.description ?? "",
+        startTime: details.startTime ?? "",
+        endTime: details.endTime ?? "",
+        budget: details.budget ?? "",
+      }]));
     },
     toggleSubtask(taskId, id) {
       editTask(taskId, (t) => settle(t, t.subtasks.map((s) => (s.id === id ? { ...s, done: !s.done } : s))));

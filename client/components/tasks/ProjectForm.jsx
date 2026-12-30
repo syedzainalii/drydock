@@ -17,6 +17,19 @@ export const methodDefaults = {
   kanban: { wipLimit: "3", flowColumns: "Backlog, Ready, In progress, Review, Done", cycleTimeGoal: "", cadence: "Weekly", bottleneck: "" },
 };
 
+export function generatedRaci(initial = {}) {
+  const team = (initial.team || "").split(",").map((x) => x.trim()).filter(Boolean).join(", ");
+  const stakeholders = (initial.stakeholders || "").split(",").map((x) => x.trim()).filter(Boolean).join(", ");
+  const informed = initial.visibility === "Organization" ? "Organization" : "Team";
+  const accountable = initial.owner || "Owner";
+  return [
+    { work: "Plan & scope", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
+    { work: "Execute work", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
+    { work: "Review & approve", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
+    { work: "Release / handoff", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
+  ];
+}
+
 export function normalizeProject(initial = {}, existingPhases = null) {
   const method = initial.method ?? initial.technique ?? "scrum";
   const methodConfig = { ...(methodDefaults[method] ?? {}), ...(initial.methodConfig ?? {}) };
@@ -34,16 +47,20 @@ export function normalizeProject(initial = {}, existingPhases = null) {
     startDate: initial.startDate ?? "",
     endDate: initial.endDate ?? "",
     budget: initial.budget ?? "",
+    capacity: initial.capacity ?? "",
+    economicBuffer: initial.economicBuffer ?? "",
+    timeBuffer: initial.timeBuffer ?? "",
     status: initial.status ?? "Planning",
     successCriteria: initial.successCriteria ?? "",
     constraints: initial.constraints ?? "",
     risks: initial.risks ?? "",
     notes: initial.notes ?? "",
+    raciData: Array.isArray(initial.raciData) ? initial.raciData : generatedRaci(initial),
     methodConfig,
   };
 }
 
-const stepTitles = ["Foundation", "People", "Schedule & budget", "Success & risk"];
+const stepTitles = ["Foundation", "People", "Schedule & budget", "Success & risk", "RACI"];
 
 export default function ProjectForm({ mode = "create", initialProject, editWaterfall, onSave, onClose }) {
   const isEdit = mode === "edit";
@@ -53,22 +70,33 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
   const [confirmDiscard, setConfirmDiscard] = useState(false);
-  const [phaseNames, setPhaseNames] = useState(existingPhaseNames ?? []);
-  const initialPhaseNames = useState(existingPhaseNames ?? [])[0];
+  const [phaseEntries, setPhaseEntries] = useState(
+    existingPhaseNames?.map((name, oldIndex) => ({ name, oldIndex })) ?? [],
+  );
+  const initialPhaseEntries = useState(
+    existingPhaseNames?.map((name, oldIndex) => ({ name, oldIndex })) ?? [],
+  )[0];
   const modal = useRef(null);
   const confirm = useRef(null);
   const initialSnapshot = JSON.stringify(initial);
   const dirty = JSON.stringify(project) !== initialSnapshot ||
-    (existingPhaseNames !== null && JSON.stringify(phaseNames) !== JSON.stringify(initialPhaseNames));
+    (existingPhaseNames !== null && JSON.stringify(phaseEntries) !== JSON.stringify(initialPhaseEntries));
   const set = (key, value) => {
     setProject((old) => ({ ...old, [key]: value }));
     setErrors((old) => ({ ...old, [key]: undefined }));
   };
-  const setMethod = (method) => setProject((old) => ({
-    ...old,
-    method,
-    methodConfig: { ...(methodDefaults[method] ?? {}) },
-  }));
+  const setMethod = (method) => {
+    setProject((old) => ({
+      ...old,
+      method,
+      methodConfig: { ...(methodDefaults[method] ?? {}) },
+    }));
+    if (method === "waterfall") {
+      setPhaseEntries(methodDefaults.waterfall.phases.split(",").map((name) => ({
+        name: name.trim(), oldIndex: null,
+      })));
+    }
+  };
   const setConfig = (key, value) => {
     setProject((old) => ({ ...old, methodConfig: { ...old.methodConfig, [key]: value } }));
     setErrors((old) => ({ ...old, [key]: undefined }));
@@ -97,33 +125,48 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
   const save = (event) => {
     event.preventDefault();
     if (!validate()) return;
-    if (isEdit) onSave(project, existingPhaseNames !== null ? phaseNames : undefined);
+    if (isEdit) onSave(project, existingPhaseNames !== null ? phaseEntries : undefined);
     else onSave(project);
   };
   const submit = (event) => {
     event.preventDefault();
-    if (!isEdit && step < 3) {
+    if (!isEdit && step < 4) {
       next();
       return;
     }
     save(event);
   };
   const updatePhaseName = (index, value) => {
-    const names = phaseNames.map((name, i) => (i === index ? value : name));
-    setPhaseNames(names);
+    const entries = phaseEntries.map((entry, i) => (i === index ? { ...entry, name: value } : entry));
+    setPhaseEntries(entries);
+    const names = entries.map((entry) => entry.name);
     setProject((old) => ({ ...old, methodConfig: { ...old.methodConfig, phases: names.join(", ") } }));
   };
   const addPhase = () => {
-    const names = [...phaseNames, ""];
-    setPhaseNames(names);
+    const entries = [...phaseEntries, { name: "", oldIndex: null }];
+    setPhaseEntries(entries);
+    const names = entries.map((entry) => entry.name);
     setProject((old) => ({ ...old, methodConfig: { ...old.methodConfig, phases: names.join(", ") } }));
   };
-  const removeNewPhase = (index) => {
-    if (index < existingPhaseNames.length) return;
-    const names = phaseNames.filter((_, i) => i !== index);
-    setPhaseNames(names);
+  const removePhase = (index) => {
+    if (phaseEntries.length <= 1) return;
+    const entries = phaseEntries.filter((_, i) => i !== index);
+    setPhaseEntries(entries);
+    const names = entries.map((entry) => entry.name);
     setProject((old) => ({ ...old, methodConfig: { ...old.methodConfig, phases: names.join(", ") } }));
   };
+  const setRaci = (index, key, value) => setProject((old) => ({
+    ...old,
+    raciData: old.raciData.map((row, i) => (i === index ? { ...row, [key]: value } : row)),
+  }));
+  const addRaci = () => setProject((old) => ({
+    ...old,
+    raciData: [...old.raciData, { work: "", responsible: "", accountable: "", consulted: "", informed: "" }],
+  }));
+  const removeRaci = (index) => setProject((old) => ({
+    ...old,
+    raciData: old.raciData.filter((_, i) => i !== index),
+  }));
 
   useEffect(() => {
     const focus = window.setTimeout(() => {
@@ -219,7 +262,10 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
               <input type="date" aria-invalid={Boolean(errors.endDate)} aria-describedby={errors.endDate ? "project-end-error" : undefined} value={project.endDate} onChange={(e) => set("endDate", e.target.value)} />
               {errors.endDate && <small id="project-end-error" className={s.fieldError}>{errors.endDate}</small>}
             </label>
-            <label>Budget / capacity<input value={project.budget} onChange={(e) => set("budget", e.target.value)} placeholder="e.g. 40 hours or $10,000" /></label>
+            <label>Budget<input value={project.budget} onChange={(e) => set("budget", e.target.value)} placeholder="e.g. $10,000" /></label>
+            <label>Capacity<input value={project.capacity} onChange={(e) => set("capacity", e.target.value)} placeholder="e.g. 40 hours" /></label>
+            <label>Economic buffer<input value={project.economicBuffer} onChange={(e) => set("economicBuffer", e.target.value)} placeholder="e.g. $1,000 or 10%" /></label>
+            <label>Time buffer<input value={project.timeBuffer} onChange={(e) => set("timeBuffer", e.target.value)} placeholder="e.g. 3 days or 1 week" /></label>
             <label>Status<select value={project.status} onChange={(e) => set("status", e.target.value)}>{statuses.map((x) => <option key={x}>{x}</option>)}</select></label>
           </div>
         )}
@@ -230,20 +276,20 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
             <label className={s.full}>Known risks<textarea rows={2} value={project.risks} onChange={(e) => set("risks", e.target.value)} placeholder="Risks, assumptions, and dependencies" /></label>
             <label className={s.full}>Notes<textarea rows={2} value={project.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Anything else the team should know" /></label>
             {project.method === "waterfall" && <>
-              {existingPhaseNames !== null ? (
+              {existingPhaseNames !== null || !isEdit ? (
                 <div className={`${s.full} ${s.phaseEditor}`}>
-                  <div className={s.phaseEditorTop}><b>Waterfall phases</b><small>Existing phases stay in position. New phases append to the end.</small></div>
-                  {phaseNames.map((name, i) => (
+                  <div className={s.phaseEditorTop}><b>Waterfall phases</b><small>{isEdit ? "Existing phases can be deleted. Work links and gate positions are remapped safely." : "Add or delete phases before creating the project."}</small></div>
+                  {phaseEntries.map((entry, i) => (
                     <div key={i} className={s.phaseEditorRow}>
-                      <label>{i < existingPhaseNames.length ? `Phase ${i + 1}` : "New phase"}
-                        <input value={name} onChange={(e) => updatePhaseName(i, e.target.value)} />
+                      <label>{entry.oldIndex !== null ? `Phase ${entry.oldIndex + 1}` : isEdit ? "New phase" : `Phase ${i + 1}`}
+                        <input value={entry.name} onChange={(e) => updatePhaseName(i, e.target.value)} />
                       </label>
-                      {i >= existingPhaseNames.length && <button type="button" className={s.icon} aria-label={`Remove new phase ${i + 1}`} onClick={() => removeNewPhase(i)}><Trash2 size={18} /></button>}
+                      {phaseEntries.length > 1 && <button type="button" className={s.icon} aria-label={`Delete phase ${i + 1}`} onClick={() => removePhase(i)}><Trash2 size={18} /></button>}
                     </div>
                   ))}
                   <button type="button" className={s.danger} onClick={addPhase}><Plus size={18} /> Add phase</button>
                 </div>
-              ) : <label className={s.full}>Phases<input value={project.methodConfig.phases} onChange={(e) => setConfig("phases", e.target.value)} placeholder="Comma-separated phases" /></label>}
+              ) : null}
               <label>Approvals<textarea rows={2} value={project.methodConfig.approvals} onChange={(e) => setConfig("approvals", e.target.value)} placeholder="Who approves each phase?" /></label>
               <label>Change control<textarea rows={2} value={project.methodConfig.changeControl} onChange={(e) => setConfig("changeControl", e.target.value)} placeholder="How are scope changes approved?" /></label>
               <label>Release target<input type="date" value={project.methodConfig.releaseTarget} onChange={(e) => setConfig("releaseTarget", e.target.value)} /></label>
@@ -278,12 +324,36 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
             </>}
           </div>
         )}
+        {step === 4 && (
+          <div className={s.raciEditor}>
+            <p className={s.fieldHint}>Assign people or roles to each work/decision row. Leave a cell blank when no one is assigned.</p>
+            <div className={s.raciEditorTable}>
+              <table className={s.raci}>
+                <thead><tr><th>Work / decision</th><th>Responsible</th><th>Accountable</th><th>Consulted</th><th>Informed</th><th><span className={s.srOnly}>Actions</span></th></tr></thead>
+                <tbody>
+                  {project.raciData.map((row, i) => (
+                    <tr key={i}>
+                      <td><input aria-label={`Work or decision row ${i + 1}`} value={row.work} onChange={(e) => setRaci(i, "work", e.target.value)} placeholder="Work / decision" /></td>
+                      <td><input aria-label={`Responsible for row ${i + 1}`} value={row.responsible} onChange={(e) => setRaci(i, "responsible", e.target.value)} /></td>
+                      <td><input aria-label={`Accountable for row ${i + 1}`} value={row.accountable} onChange={(e) => setRaci(i, "accountable", e.target.value)} /></td>
+                      <td><input aria-label={`Consulted for row ${i + 1}`} value={row.consulted} onChange={(e) => setRaci(i, "consulted", e.target.value)} /></td>
+                      <td><input aria-label={`Informed for row ${i + 1}`} value={row.informed} onChange={(e) => setRaci(i, "informed", e.target.value)} /></td>
+                      <td><button type="button" className={s.icon} aria-label={`Delete RACI row ${i + 1}`} onClick={() => removeRaci(i)}><Trash2 size={17} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!project.raciData.length && <p className={s.empty}>No RACI rows yet. Add one below.</p>}
+            <button type="button" className={s.danger} onClick={addRaci}><Plus size={18} /> Add RACI row</button>
+          </div>
+        )}
         <div className={s.setupActions}>
           <button type="button" className={s.danger} onClick={back} disabled={!step}><ChevronLeft size={18} /> Back</button>
           <div className={s.editActions}>
             {isEdit && <button type="button" className={s.danger} onClick={requestClose}>Cancel</button>}
             {isEdit ? <button type="submit" className={s.primary}><Check size={18} /> Save changes</button> :
-              step < 3 ? <button type="button" className={s.primary} onClick={next}>Next <ChevronRight size={18} /></button> :
+              step < 4 ? <button type="button" className={s.primary} onClick={next}>Next <ChevronRight size={18} /></button> :
                 <button type="submit" className={s.primary}><Check size={18} /> Create project</button>}
           </div>
         </div>

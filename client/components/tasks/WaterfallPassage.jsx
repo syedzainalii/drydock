@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import { fromKey } from "../TaskHabitContext";
 import s from "./WaterfallPassage.module.css";
 
@@ -135,13 +136,26 @@ export default function WaterfallPassage({ task, data }) {
 
         <h3>Exit checks</h3>
         {phase.checks.map((c, j) => (
-          <label key={j} className={s.item}>
-            <input type="checkbox" checked={c.done} disabled={sel !== current}
-              onChange={() => editPhase(
-                { checks: phase.checks.map((x, k) => (k === j ? { ...x, done: !x.done } : x)) },
-                c.done ? "check_cleared" : "check_done", { check: c.text })} />
-            {c.text}
-          </label>
+          <div key={j} className={s.checkRow}>
+            <label className={s.item}>
+              <input type="checkbox" checked={c.done} disabled={sel !== current}
+                onChange={() => editPhase(
+                  { checks: phase.checks.map((x, k) => (k === j ? { ...x, done: !x.done } : x)) },
+                  c.done ? "check_cleared" : "check_done", { check: c.text })} />
+              {c.text}
+            </label>
+            {!passed && (
+              <button
+                type="button"
+                className={s.delete}
+                aria-label={`Delete exit check ${c.text}`}
+                title="Delete exit check"
+                onClick={() => editPhase(
+                  { checks: phase.checks.filter((_, k) => k !== j) },
+                  "check_deleted", { check: c.text })}
+              ><Trash2 size={17} /></button>
+            )}
+          </div>
         ))}
         {!passed && (
           <form onSubmit={addCheck} className={s.row}>
