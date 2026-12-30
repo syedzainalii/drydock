@@ -231,6 +231,37 @@ export function TaskHabitProvider({ children }) {
     toggleSubtask(taskId, id) {
       editTask(taskId, (t) => settle(t, t.subtasks.map((s) => (s.id === id ? { ...s, done: !s.done } : s))));
     },
+
+        // The frog can be a whole task (stepId null) or one of its subtasks.
+    setFrog(taskId, stepId = null) {
+      setTasks((all) => {
+        if (all.some((t) => t.big && t.done && t.doneOn === todayKey())) return all;
+        const target = all.find((t) => t.id === taskId);
+        const remove = target?.big && (target.frogStep ?? null) === stepId;
+        return all.map((t) => {
+          if (t.id === taskId) return { ...t, big: !remove, frogStep: remove ? null : stepId };
+          return t.done ? t : { ...t, big: false, frogStep: null };
+        });
+      });
+    },
+    renameTask(id, title) {
+      if (!title.trim()) return;
+      editTask(id, (t) => ({ ...t, title: title.trim() }));
+    },
+    renameSubtask(taskId, id, title) {
+      editTask(taskId, (t) => ({
+        ...t,
+        subtasks: t.subtasks.map((s) => (s.id === id ? { ...s, title } : s)),
+      }));
+    },
+    moveSubtask(taskId, from, to) {
+      editTask(taskId, (t) => {
+        const subtasks = [...t.subtasks];
+        subtasks.splice(to, 0, ...subtasks.splice(from, 1));
+        return { ...t, subtasks };
+      });
+    },
+    
     deleteSubtask(taskId, id) {
       editTask(taskId, (t) => settle(t, t.subtasks.filter((s) => s.id !== id)));
     },

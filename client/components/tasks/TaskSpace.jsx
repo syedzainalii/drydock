@@ -64,7 +64,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
       title: name, category: chosenTag, time, space, technique, raci,
       ...(Board && { due }),
       ...(technique === "eisenhower" && { quadrant }),
-      ...(technique === "frog" && { big: isFrog }),
+      ...(Board && { big: isFrog }),
     });
     setName("");
     setTime("");
@@ -112,9 +112,9 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
                 {quadrants.map((q) => <option key={q.id} value={q.id}>{q.numeral}. {q.name}</option>)}
               </select>
             )}
-            {technique === "frog" && Board && (
+            {Board && (
               <label className={`${s.full} ${s.check}`}>
-                <input type="checkbox" checked={isFrog} onChange={(e) => setIsFrog(e.target.checked)} /> This is today&apos;s frog 🐸
+                <input type="checkbox" checked={isFrog} onChange={(e) => setIsFrog(e.target.checked)} /> Eat the frog: make this today&apos;s frog 🐸
               </label>
             )}
             {Board && <input aria-label="Due date (optional)" type="date" value={due} onChange={(e) => setDue(e.target.value)} />}
@@ -151,7 +151,7 @@ export default function TaskSpace({ space, data, title, eyebrow, placeholder, em
           <>
             {tagRow}
             <div className={s.boardLayout}>
-              <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onFrog={data.toggleBig} onAdd={addTo} />
+              <Board tasks={visible} today={data.today} onToggle={data.toggleTask} onMove={data.moveTask} onFrog={data.setFrog} onToggleStep={data.toggleSubtask} onAdd={addTo} />
               {form}
             </div>
           </>

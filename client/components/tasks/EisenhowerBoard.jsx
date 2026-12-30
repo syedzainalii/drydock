@@ -51,7 +51,7 @@ export default function EisenhowerBoard({ tasks, today, onToggle, onMove, onAdd 
                       <span>{t.done && <Check size={14} strokeWidth={3.5} />}</span>
                     </button>
                     <a href={`#${t.id}`} draggable={false} onClick={markOpened}>
-                      <b>{t.big ? "★ " : ""}{t.title}</b>
+                      <b>{t.big ? "🐸 " : ""}{t.title}</b>
                       {(t.due || t.time !== "Anytime" || t.subtasks.length > 0) && (
                         <small data-late={Boolean(t.due && t.due < today && !t.done)}>
                           {[

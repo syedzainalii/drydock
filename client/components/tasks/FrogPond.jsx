@@ -28,10 +28,15 @@ function Frog({ eaten }) {
 const info = (t) =>
   [t.time !== "Anytime" && t.time, t.due && `due ${t.due}`, t.category].filter(Boolean).join(" · ");
 
-export default function FrogPond({ tasks, today, onToggle, onFrog, onAdd }) {
-  const frog = tasks.find((t) => t.big);
+export default function FrogPond({ tasks, today, onToggle, onToggleStep, onFrog, onAdd }) {
+  const owner = tasks.find((t) => t.big);
+  const step = owner?.subtasks.find((x) => x.id === owner.frogStep);
+  // A subtask frog borrows its parent's time, date and tag.
+  const frog = step ? { ...owner, title: step.title, done: step.done } : owner;
+  const eat = () => (step ? onToggleStep(owner.id, step.id) : onToggle(owner.id));
+  
   const rest = tasks
-    .filter((t) => !t.big)
+    .filter((t) => !t.big || step)
     .sort((a, b) => Number(a.done) - Number(b.done) || (a.due ?? "9999").localeCompare(b.due ?? "9999"));
   const eaten = Boolean(frog?.done);
 
@@ -43,9 +48,9 @@ export default function FrogPond({ tasks, today, onToggle, onFrog, onAdd }) {
           <>
             <p className={s.frogLabel}>{eaten ? "Frog eaten!" : "Today's frog"}</p>
             <a href={`#${frog.id}`} className={s.frogTitle} onClick={markOpened}>{frog.title}</a>
-            <small className={s.frogInfo} data-late={Boolean(frog.due && frog.due < today && !eaten)}>{info(frog)}</small>
+            <small className={s.frogInfo} data-late={Boolean(frog.due && frog.due < today && !eaten)}>{step && `part of ${owner.title} · `}{info(frog)}</small>
             <div className={s.frogActions}>
-              <button type="button" className={s.primary} onClick={() => onToggle(frog.id)}>
+              <button type="button" className={s.primary} onClick={eat}>
                 <Check size={18} /> {eaten ? "Undo" : "I ate it"}
               </button>
               {!eaten && <Link href="/focus" className={s.danger}><Timer size={18} /> Focus on it</Link>}
