@@ -381,11 +381,11 @@
 .projectDetailGrid { display: grid; gap: 12px; }
 .projectDetailGrid .glass p { margin-top: 8px; color: var(--muted); line-height: 1.5; white-space: pre-wrap; }
 .planList { display: grid; gap: 8px; }
-.planList button { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); text-align: left; }
-.planList button span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--on-accent); }
-.planList button svg { opacity: .25; }
-.planList button[aria-pressed="true"] { border-color: var(--gold); }
-.planList button[aria-pressed="true"] svg { opacity: 1; color: var(--gold); }
+.planList > button { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; min-height: 52px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); text-align: left; }
+.planList > button span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--on-accent); }
+.planList > button svg { opacity: .25; }
+.planList > button[aria-pressed="true"] { border-color: var(--gold); }
+.planList > button[aria-pressed="true"] svg { opacity: 1; color: var(--gold); }
 .planAddForm { display: grid; gap: 8px; margin-bottom: 16px; }
 .planAddForm .row { margin-bottom: 0; }
 .planDetailsToggle { display: inline-flex; align-items: center; gap: 5px; width: fit-content; min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); color: var(--muted); font-size: .78rem; }
@@ -403,6 +403,13 @@
 .planInfo { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--glass); color: var(--accent); }
 .planDetails { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
 .planDetailsActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.planView { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); }
+.planView > div:first-child { display: grid; gap: 5px; }
+.planView span { color: var(--muted); font-size: .78rem; }
+.planView p { margin: 0; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.planViewGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.planViewGrid div { display: grid; gap: 4px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
+.planViewGrid b { overflow-wrap: anywhere; font-weight: 500; }
 .timeline { display: grid; gap: 10px; }
 .timeline > div { display: grid; gap: 3px; padding: 14px; border-left: 3px solid var(--line); background: var(--glass); border-radius: 0 14px 14px 0; }
 .timeline > div[data-done="true"] { border-color: var(--gold); }

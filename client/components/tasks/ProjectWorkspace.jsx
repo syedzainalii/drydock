@@ -18,10 +18,11 @@ export default function ProjectWorkspace({ task, data, close }) {
   const [step, setStep] = useState("");
   const [stepDetails, setStepDetails] = useState(false);
   const [stepDescription, setStepDescription] = useState("");
-  const [stepStart, setStepStart] = useState("");
-  const [stepEnd, setStepEnd] = useState("");
+  const [stepStartDate, setStepStartDate] = useState("");
+  const [stepEndDate, setStepEndDate] = useState("");
   const [stepBudget, setStepBudget] = useState("");
   const [planDraft, setPlanDraft] = useState(null);
+  const [planView, setPlanView] = useState(null);
   const [edit, setEdit] = useState(false);
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
@@ -34,29 +35,34 @@ export default function ProjectWorkspace({ task, data, close }) {
     if (!step.trim()) return;
     data.addSubtask(task.id, step, {
       description: stepDescription,
-      startTime: stepStart,
-      endTime: stepEnd,
+      startDate: stepStartDate,
+      endDate: stepEndDate,
       budget: stepBudget,
     });
     setStep("");
     setStepDescription("");
-    setStepStart("");
-    setStepEnd("");
+    setStepStartDate("");
+    setStepEndDate("");
     setStepBudget("");
     setStepDetails(false);
   };
   const openPlanDetails = (item) => {
-    if (planDraft?.id === item.id) {
-      setPlanDraft(null);
+    if (planView === item.id) {
+      setPlanView(null);
       return;
     }
+    setPlanDraft(null);
+    setPlanView(item.id);
+  };
+  const editPlanDetails = (item) => {
     setPlanDraft({
       id: item.id,
       description: item.description ?? "",
-      startTime: item.startTime ?? "",
-      endTime: item.endTime ?? "",
+      startDate: item.startDate ?? item.startTime ?? "",
+      endDate: item.endDate ?? item.endTime ?? "",
       budget: item.budget ?? "",
     });
+    setPlanView(null);
   };
   const savePlanDetails = (event) => {
     event.preventDefault();
@@ -66,8 +72,8 @@ export default function ProjectWorkspace({ task, data, close }) {
         item.id === planDraft.id ? {
           ...item,
           description: planDraft.description,
-          startTime: planDraft.startTime,
-          endTime: planDraft.endTime,
+          startDate: planDraft.startDate,
+          endDate: planDraft.endDate,
           budget: planDraft.budget,
         } : item
       )),
@@ -225,8 +231,8 @@ export default function ProjectWorkspace({ task, data, close }) {
               {stepDetails && (
                 <div className={s.planDetailsGrid}>
                   <label className={s.full}>Description<textarea rows={3} value={stepDescription} onChange={(e) => setStepDescription(e.target.value)} placeholder="What is this plan item for?" /></label>
-                  <label>Starting time<input type="time" value={stepStart} onChange={(e) => setStepStart(e.target.value)} /></label>
-                  <label>Ending time<input type="time" value={stepEnd} onChange={(e) => setStepEnd(e.target.value)} /></label>
+                  <label>Starting date<input type="date" value={stepStartDate} onChange={(e) => setStepStartDate(e.target.value)} /></label>
+                  <label>Ending date<input type="date" value={stepEndDate} onChange={(e) => setStepEndDate(e.target.value)} /></label>
                   <label>Budget<input value={stepBudget} onChange={(e) => setStepBudget(e.target.value)} placeholder="e.g. $500 or 5 hours" /></label>
                 </div>
               )}
@@ -243,12 +249,26 @@ export default function ProjectWorkspace({ task, data, close }) {
                       <Info size={16} />
                     </button>
                   </div>
+                  {planView === x.id && (
+                    <div className={s.planView}>
+                      <div><span>Description</span><p>{x.description || "No description added."}</p></div>
+                      <div className={s.planViewGrid}>
+                        <div><span>Starting date</span><b>{x.startDate ?? x.startTime ?? "Not set"}</b></div>
+                        <div><span>Ending date</span><b>{x.endDate ?? x.endTime ?? "Not set"}</b></div>
+                        <div><span>Budget</span><b>{x.budget || "Not set"}</b></div>
+                      </div>
+                      <div className={s.planDetailsActions}>
+                        <button type="button" className={s.danger} onClick={() => setPlanView(null)}>Close</button>
+                        <button type="button" className={s.primary} onClick={() => editPlanDetails(x)}><Pencil size={16} /> Edit details</button>
+                      </div>
+                    </div>
+                  )}
                   {planDraft?.id === x.id && (
                     <form onSubmit={savePlanDetails} className={s.planDetails}>
                       <label>Description<textarea rows={3} value={planDraft.description} onChange={(e) => setPlanDraft((old) => ({ ...old, description: e.target.value }))} placeholder="No description added." /></label>
                       <div className={s.planDetailsGrid}>
-                        <label>Starting time<input type="time" value={planDraft.startTime} onChange={(e) => setPlanDraft((old) => ({ ...old, startTime: e.target.value }))} /></label>
-                        <label>Ending time<input type="time" value={planDraft.endTime} onChange={(e) => setPlanDraft((old) => ({ ...old, endTime: e.target.value }))} /></label>
+                        <label>Starting date<input type="date" value={planDraft.startDate} onChange={(e) => setPlanDraft((old) => ({ ...old, startDate: e.target.value }))} /></label>
+                        <label>Ending date<input type="date" value={planDraft.endDate} onChange={(e) => setPlanDraft((old) => ({ ...old, endDate: e.target.value }))} /></label>
                         <label>Budget<input value={planDraft.budget} onChange={(e) => setPlanDraft((old) => ({ ...old, budget: e.target.value }))} placeholder="e.g. $500 or 5 hours" /></label>
                       </div>
                       <div className={s.planDetailsActions}>

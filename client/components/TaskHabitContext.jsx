@@ -400,8 +400,8 @@ export function TaskHabitProvider({ children }) {
         title: title.trim(),
         done: false,
         description: details.description ?? "",
-        startTime: details.startTime ?? "",
-        endTime: details.endTime ?? "",
+        startDate: details.startDate ?? "",
+        endDate: details.endDate ?? "",
         budget: details.budget ?? "",
       }]));
     },
