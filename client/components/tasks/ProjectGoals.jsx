@@ -166,7 +166,7 @@ export default function ProjectGoals({ data }) {
           const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
           return (
             <a key={task.id} href={`#${task.id}`} onClick={markOpened} className={s.projectCard}>
-              <div className={s.projectCardTop}><span>{methods.find((x) => x.id === task.technique)?.name ?? "Project"}</span><b>{task.status ?? "Planning"}</b></div>
+              <div className={s.projectCardTop}><span>{methods.find((x) => x.id === task.technique)?.name ?? "Project"}</span><b>{task.demo ? "Demo · " : ""}{task.status ?? "Planning"}</b></div>
               <h2>{task.title}</h2>
               <p>{task.outcome || "No desired outcome added yet."}</p>
               <div className={s.projectProgress}><i style={{ width: `${percent}%` }} /></div>

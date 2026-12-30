@@ -33,7 +33,7 @@ export default function ProjectWorkspace({ task, data, close }) {
   return (
     <>
       <button type="button" className={s.back} onClick={close}><ChevronLeft size={18} /> All projects</button>
-      <Header eyebrow={`${method} · ${task.category}`} title={task.title}>
+      <Header eyebrow={`${task.demo ? "Demo project · " : ""}${method} · ${task.category}`} title={task.title}>
         <Porthole done={done} total={task.subtasks.length || 1} />
       </Header>
       <div className={s.projectTabs} role="tablist">

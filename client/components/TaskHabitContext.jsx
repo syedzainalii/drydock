@@ -21,6 +21,43 @@ const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).sli
 
 const defaultCategories = ["Work", "Personal", "Wellness"];
 
+const demoProject = (id, title, technique, outcome, subtasks, methodConfig, extra = {}) => ({
+  id, title, space: "project", technique, category: "Software", time: "Anytime", done: false, doneOn: null,
+  subtasks: subtasks.map((x, i) => ({ id: `${id}-s${i + 1}`, title: x, done: false })),
+  demo: true, demoMethod: technique, outcome, projectType: "Software", priority: "High", visibility: "Team",
+  owner: "Alex Morgan", stakeholders: "Product Lead, Customer Success", team: "Alex Morgan, Jamie Chen, Sam Rivera",
+  startDate: "2026-01-05", endDate: "2026-04-30", budget: "240 hours", status: "Active",
+  successCriteria: "The release is usable by the target team, measured by onboarding completion and a successful pilot.",
+  constraints: "Must remain accessible, protect customer data, and fit the approved release window.",
+  risks: "Integration delays, unclear acceptance criteria, and limited availability from reviewers.",
+  notes: "Demo project. Replace the sample names and dates with your own project details.",
+  methodConfig, ...extra,
+});
+
+const demoProjects = () => [
+  demoProject("demo-waterfall", "Client portal redesign", "waterfall",
+    "Launch a clear, accessible client portal that reduces support requests.",
+    ["Discovery & requirements", "Information architecture", "Visual design", "Build & integration", "QA & approval", "Release"],
+    { phases: "Discovery, Design, Build, Verify, Release", approvals: "Product lead approves design; Engineering lead approves build.", changeControl: "Scope changes require written approval from the owner.", releaseTarget: "2026-04-30" },
+    { projectType: "Software" }),
+  demoProject("demo-scrum", "Mobile onboarding sprint", "scrum",
+    "Improve first-session activation with a focused mobile onboarding experience.",
+    ["Define sprint goal", "Map onboarding events", "Build first-run flow", "Add progress feedback", "Run usability review", "Release sprint increment"],
+    { sprintLength: "2 weeks", sprintGoal: "A first-time user can complete setup without support.", productOwner: "Alex Morgan", scrumMaster: "Jamie Chen", definitionOfDone: "Reviewed, tested, accessible, documented, and deployable." }),
+  demoProject("demo-apf", "AI assistant pilot", "apf",
+    "Learn whether an AI assistant can reduce repetitive support work without lowering answer quality.",
+    ["Define hypothesis", "Prepare pilot cohort", "Run controlled experiment", "Measure answer quality", "Interview users", "Decision gate"],
+    { cycleLength: "2 weeks", hypothesis: "Suggested answers will reduce handling time by 20%.", experiment: "Compare assisted and unassisted support sessions.", learningGoal: "Evidence of time saved, answer quality, and user trust.", decisionGate: "Continue only if quality stays above 90%." }),
+  demoProject("demo-cpm", "Data center move", "cpm",
+    "Move critical services to the new data center with no unplanned downtime.",
+    ["Approve migration plan", "Inventory dependencies", "Prepare target environment", "Migrate noncritical services", "Test failover", "Cut over critical services", "Validate and close"],
+    { deadline: "2026-04-30", dependencies: "Target environment → migration → failover test → cutover.", float: "3 days", criticalMilestone: "Critical-service cutover", scheduleBasis: "Working days" }),
+  demoProject("demo-kanban", "Support workflow improvement", "kanban",
+    "Create a predictable support workflow that reduces queue age and exposes bottlenecks.",
+    ["Triage incoming requests", "Define response standards", "Create escalation rule", "Automate tagging", "Review queue age", "Improve bottleneck"],
+    { wipLimit: "3", flowColumns: "Backlog, Ready, In progress, Review, Done", cycleTimeGoal: "5 days", cadence: "Weekly", bottleneck: "Review queue has the longest wait." }),
+];
+
 const starterTasks = () => [
   {
     id: "t1", title: "Finish the landing page wireframe", space: "project", technique: "waterfall", category: "Work", time: "11:00", done: false,
@@ -39,7 +76,7 @@ const starterHabits = () => [
 ];
 
 function upgradeTask(task) {
-  return {
+  const upgraded = {
     ...task,
     // Older saved tasks used number IDs; everything now expects text.
     id: String(task.id),
@@ -49,6 +86,35 @@ function upgradeTask(task) {
     subtasks: (task.subtasks ?? []).map((s) => ({ ...s, id: String(s.id) })),
     doneOn: task.done ? task.doneOn ?? todayKey() : null,
   };
+  if (task.id === "t1" && task.space === "project") {
+    return {
+      ...upgraded,
+      demo: true,
+      demoMethod: "waterfall",
+      outcome: task.outcome ?? "Deliver a clear landing-page wireframe that aligns the team before visual design.",
+      projectType: task.projectType ?? "Software",
+      priority: task.priority ?? "High",
+      visibility: task.visibility ?? "Team",
+      owner: task.owner ?? "Alex Morgan",
+      stakeholders: task.stakeholders ?? "Product Lead, Customer Success",
+      team: task.team ?? "Alex Morgan, Jamie Chen, Sam Rivera",
+      startDate: task.startDate ?? "2026-01-05",
+      endDate: task.endDate ?? "2026-02-14",
+      budget: task.budget ?? "40 hours",
+      status: task.status ?? "Active",
+      successCriteria: task.successCriteria ?? "The wireframe is approved by product and engineering and covers mobile and desktop.",
+      constraints: task.constraints ?? "Keep the wireframe focused on the primary conversion journey.",
+      risks: task.risks ?? "Unclear page priority and delayed stakeholder feedback.",
+      notes: task.notes ?? "Demo project. Replace the sample names and dates with your own project details.",
+      methodConfig: task.methodConfig ?? {
+        phases: "Discovery, Design, Build, Verify, Release",
+        approvals: "Product lead approves discovery; Engineering lead approves build.",
+        changeControl: "Scope changes require written approval from the owner.",
+        releaseTarget: task.endDate ?? "2026-02-14",
+      },
+    };
+  }
+  return upgraded;
 }
 
 function upgradeHabit(habit) {
@@ -119,7 +185,11 @@ export function TaskHabitProvider({ children }) {
   const [arrived, setArrived] = useState(null);
 
   useEffect(() => {
-    setTasks((read("daymark-tasks") ?? starterTasks()).map(upgradeTask));
+    const saved = read("daymark-tasks");
+    const loadedTasks = (saved ?? starterTasks()).map(upgradeTask);
+    const demos = demoProjects();
+    const missingDemos = demos.filter((demo) => !loadedTasks.some((task) => task.demoMethod === demo.demoMethod));
+    setTasks([...loadedTasks, ...missingDemos]);
     setHabits((read("daymark-habits") ?? starterHabits()).map(upgradeHabit));
     setCategories(read("daymark-categories") ?? defaultCategories);
     try {
