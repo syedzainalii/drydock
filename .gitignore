@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Next.js generated output
+.next/
+out/
+
+# Local environment files
+.env*
+!.env.example
+
+# OS and editor files
+.DS_Store
+*.log

@@ -6,6 +6,7 @@ import HistoryPanel from "./HistoryPanel";
 import MaintenanceTasks from "./MaintenanceTasks";
 import PersonalTasks from "./PersonalTasks";
 import ProjectGoals from "./ProjectGoals";
+import ProjectWorkspace from "./ProjectWorkspace";
 import TaskDetail from "./TaskDetail";
 import s from "../Daymark.module.css";
 import { FolderKanban, History, ShipWheel, User, Wrench, X } from "lucide-react";
@@ -56,7 +57,9 @@ export default function TaskPorts({ data }) {
     window.scrollTo(0, 0);
   };
 
-  if (task) return <TaskDetail key={task.id} task={task} data={data} close={close} />;
+  if (task) return task.space === "project"
+    ? <ProjectWorkspace key={task.id} task={task} data={data} close={close} />
+    : <TaskDetail key={task.id} task={task} data={data} close={close} />;
   if (space === null) return null;
 
   const current = ports.find((p) => p.id === space);

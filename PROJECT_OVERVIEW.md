@@ -24,7 +24,6 @@ drydock/
 │   ├── components/         # Shared UI and application state
 │   │   └── tasks/          # Task spaces, boards, and task details
 │   ├── public/             # Static public assets
-│   ├── out/                # Previously generated static export
 │   ├── package.json        # Client scripts and dependencies
 │   └── next.config.ts      # Static export configuration
 ├── server/                 # Empty directory; no server is currently implemented
@@ -259,11 +258,10 @@ npm start
 The Next.js configuration sets:
 
 ```ts
-output: "export"
 trailingSlash: true
 ```
 
-This means the app can be built as static files. A previous static export is already present in `client/out/`.
+The project now uses normal Next.js server mode. `npm run build` generates `.next/`, which is ignored by Git. `npm start` serves the production build.
 
 ## Current limitations
 
@@ -271,7 +269,7 @@ This means the app can be built as static files. A previous static export is alr
 - Data is tied to one browser profile and one device.
 - The root `server/` directory is empty.
 - The project currently uses a mix of “Drydock” and “Daymark” naming.
-- The static export is intended for a client-only app; server APIs or database-backed features would require a new architecture.
+- The app is currently a client-only localStorage app; server APIs or database-backed features would require a new architecture.
 - The project is primarily a single-user personal productivity app.
 
 ## Where to start when changing the project
