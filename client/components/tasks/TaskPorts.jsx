@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useDetail } from "../shared";
 import HistoryPanel from "./HistoryPanel";
 import MaintenanceTasks from "./MaintenanceTasks";
+import MaintenanceWorkspace from "./MaintenanceWorkspace";
 import PersonalTasks from "./PersonalTasks";
 import ProjectGoals from "./ProjectGoals";
 import ProjectWorkspace from "./ProjectWorkspace";
@@ -59,7 +60,9 @@ export default function TaskPorts({ data }) {
 
   if (task) return task.space === "project"
     ? <ProjectWorkspace key={task.id} task={task} data={data} close={close} />
-    : <TaskDetail key={task.id} task={task} data={data} close={close} />;
+    : task.space === "maintenance"
+      ? <MaintenanceWorkspace key={task.id} task={task} data={data} close={close} />
+      : <TaskDetail key={task.id} task={task} data={data} close={close} />;
   if (space === null) return null;
 
   const current = ports.find((p) => p.id === space);
