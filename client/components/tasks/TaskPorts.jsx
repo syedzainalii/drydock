@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useDetail } from "../shared";
+import HistoryPanel from "./HistoryPanel";
 import MaintenanceTasks from "./MaintenanceTasks";
 import PersonalTasks from "./PersonalTasks";
 import ProjectGoals from "./ProjectGoals";
 import TaskDetail from "./TaskDetail";
 import s from "../Daymark.module.css";
 import { FolderKanban, History, ShipWheel, User, Wrench, X } from "lucide-react";
+
 
 const ports = [
   { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
