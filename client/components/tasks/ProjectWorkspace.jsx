@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Info, Pencil, Plus, ShieldAlert, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Pencil, ShieldAlert, Users } from "lucide-react";
 import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
 import WaterfallPassage from "./WaterfallPassage";
-import ProjectForm, { generatedRaci, normalizeProject } from "./ProjectForm";
-import s from "../Daymark.module.css";
 import { Notes, Overview, Plan, Raci, Risks, Team, Timeline } from "./ProjectTabs";
+import ProjectForm, { normalizeProject } from "./ProjectForm";
+import s from "../Daymark.module.css";
 
 const tabs = [
   ["overview", "Overview", CircleDot], ["method", "Method", ClipboardList], ["plan", "Plan", ClipboardList], ["timeline", "Timeline", CalendarDays],
@@ -16,71 +16,10 @@ const tabs = [
 
 export default function ProjectWorkspace({ task, data, close }) {
   const [tab, setTab] = useState("overview");
-  const [step, setStep] = useState("");
-  const [stepDetails, setStepDetails] = useState(false);
-  const [stepDescription, setStepDescription] = useState("");
-  const [stepStartDate, setStepStartDate] = useState("");
-  const [stepEndDate, setStepEndDate] = useState("");
-  const [stepBudget, setStepBudget] = useState("");
-  const [planDraft, setPlanDraft] = useState(null);
-  const [planView, setPlanView] = useState(null);
   const [edit, setEdit] = useState(false);
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
   const method = techniques.project.find((x) => x.id === task.technique)?.name ?? "Project";
-  const team = (task.team || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const stakeholders = (task.stakeholders || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const raciRows = task.raciData ?? generatedRaci(task);
-  const addStep = (event) => {
-    event.preventDefault();
-    if (!step.trim()) return;
-    data.addSubtask(task.id, step, {
-      description: stepDescription,
-      startDate: stepStartDate,
-      endDate: stepEndDate,
-      budget: stepBudget,
-    });
-    setStep("");
-    setStepDescription("");
-    setStepStartDate("");
-    setStepEndDate("");
-    setStepBudget("");
-    setStepDetails(false);
-  };
-  const openPlanDetails = (item) => {
-    if (planView === item.id) {
-      setPlanView(null);
-      return;
-    }
-    setPlanDraft(null);
-    setPlanView(item.id);
-  };
-  const editPlanDetails = (item) => {
-    setPlanDraft({
-      id: item.id,
-      description: item.description ?? "",
-      startDate: item.startDate ?? item.startTime ?? "",
-      endDate: item.endDate ?? item.endTime ?? "",
-      budget: item.budget ?? "",
-    });
-    setPlanView(null);
-  };
-  const savePlanDetails = (event) => {
-    event.preventDefault();
-    if (!planDraft) return;
-    data.updateProject(task.id, {
-      subtasks: task.subtasks.map((item) => (
-        item.id === planDraft.id ? {
-          ...item,
-          description: planDraft.description,
-          startDate: planDraft.startDate,
-          endDate: planDraft.endDate,
-          budget: planDraft.budget,
-        } : item
-      )),
-    });
-    setPlanDraft(null);
-  };
   const current = tabs.find((x) => x[0] === tab);
   const config = task.methodConfig ?? {};
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
@@ -175,19 +114,7 @@ export default function ProjectWorkspace({ task, data, close }) {
         {tabs.map(([id, name, Icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={17} />{name}</button>)}
       </div>
       <section className={s.projectWorkspace}>
-        {tab === "overview" && (
-          <>
-            <div className={s.projectHero}><span>{task.status ?? "Planning"}</span><b>{task.priority ?? "Normal"} priority</b><small>{task.visibility ?? "Private"} · {task.projectType ?? task.category}</small></div>
-            <div className={s.projectDetailGrid}>
-              <div className={s.glass}><h2>Desired outcome</h2><p>{task.outcome || "No desired outcome added."}</p></div>
-              <div className={s.glass}><h2>Success criteria</h2><p>{task.successCriteria || "No success criteria added."}</p></div>
-              <div className={s.glass}><h2>Schedule</h2><p>{task.startDate || "No start"} → {task.endDate || "No target finish"}</p></div>
-              <div className={s.glass}><h2>Budget / capacity</h2><p>Budget: {task.budget || "Not set"} · Capacity: {task.capacity || "Not set"} · Economic buffer: {task.economicBuffer || "Not set"} · Time buffer: {task.timeBuffer || "Not set"}</p></div>
-              <div className={s.glass}><h2>Constraints</h2><p>{task.constraints || "No constraints added."}</p></div>
-              <div className={s.glass}><h2>Owner</h2><p>{task.owner || "No owner assigned."}</p></div>
-            </div>
-          </>
-        )}
+        {tab === "overview" && <Overview task={task} data={data} go={setTab} />}
         {tab === "method" && task.technique === "waterfall" && (
           <WaterfallPassage key={task.id} task={task} data={data} />
         )}
@@ -222,100 +149,12 @@ export default function ProjectWorkspace({ task, data, close }) {
             <div className={s.glass}><h2>Known bottleneck</h2><p>{config.bottleneck || "No bottleneck identified."}</p></div>
           </div>
         )}
-        {tab === "plan" && (
-          <>
-            <form onSubmit={addStep} className={s.planAddForm}>
-              <div className={s.row}><input aria-label="Plan step" placeholder="Add a milestone or work item…" value={step} onChange={(e) => setStep(e.target.value)} /><button type="submit" className={s.primary}><Plus size={18} /> Add</button></div>
-              <button type="button" className={s.planDetailsToggle} aria-expanded={stepDetails} onClick={() => setStepDetails((open) => !open)}>
-                <Info size={16} /> {stepDetails ? "Hide plan details" : "Add plan details"}
-              </button>
-              {stepDetails && (
-                <div className={s.planDetailsGrid}>
-                  <label className={s.full}>Description<textarea rows={3} value={stepDescription} onChange={(e) => setStepDescription(e.target.value)} placeholder="What is this plan item for?" /></label>
-                  <label>Starting date<input type="date" value={stepStartDate} onChange={(e) => setStepStartDate(e.target.value)} /></label>
-                  <label>Ending date<input type="date" value={stepEndDate} onChange={(e) => setStepEndDate(e.target.value)} /></label>
-                  <label>Budget<input value={stepBudget} onChange={(e) => setStepBudget(e.target.value)} placeholder="e.g. $500 or 5 hours" /></label>
-                </div>
-              )}
-            </form>
-            <div className={s.planList}>
-              {task.subtasks.map((x, i) => (
-                <div key={x.id} className={s.planItem}>
-                  <div className={s.planRow}>
-                    <span>{i + 1}</span>
-                    <button type="button" className={s.planComplete} aria-pressed={x.done} onClick={() => data.toggleSubtask(task.id, x.id)}>
-                      <b>{x.title}</b><Check size={18} />
-                    </button>
-                    <button type="button" className={s.planInfo} aria-label={`Details for ${x.title}`} title="Plan details" onClick={() => openPlanDetails(x)}>
-                      <Info size={16} />
-                    </button>
-                  </div>
-                  {planView === x.id && (
-                    <div className={s.planView}>
-                      <div><span>Description</span><p>{x.description || "No description added."}</p></div>
-                      <div className={s.planViewGrid}>
-                        <div><span>Starting date</span><b>{x.startDate ?? x.startTime ?? "Not set"}</b></div>
-                        <div><span>Ending date</span><b>{x.endDate ?? x.endTime ?? "Not set"}</b></div>
-                        <div><span>Budget</span><b>{x.budget || "Not set"}</b></div>
-                      </div>
-                      <div className={s.planDetailsActions}>
-                        <button type="button" className={s.danger} onClick={() => setPlanView(null)}>Close</button>
-                        <button type="button" className={s.primary} onClick={() => editPlanDetails(x)}><Pencil size={16} /> Edit details</button>
-                      </div>
-                    </div>
-                  )}
-                  {planDraft?.id === x.id && (
-                    <form onSubmit={savePlanDetails} className={s.planDetails}>
-                      <label>Description<textarea rows={3} value={planDraft.description} onChange={(e) => setPlanDraft((old) => ({ ...old, description: e.target.value }))} placeholder="No description added." /></label>
-                      <div className={s.planDetailsGrid}>
-                        <label>Starting date<input type="date" value={planDraft.startDate} onChange={(e) => setPlanDraft((old) => ({ ...old, startDate: e.target.value }))} /></label>
-                        <label>Ending date<input type="date" value={planDraft.endDate} onChange={(e) => setPlanDraft((old) => ({ ...old, endDate: e.target.value }))} /></label>
-                        <label>Budget<input value={planDraft.budget} onChange={(e) => setPlanDraft((old) => ({ ...old, budget: e.target.value }))} placeholder="e.g. $500 or 5 hours" /></label>
-                      </div>
-                      <div className={s.planDetailsActions}>
-                        <button type="button" className={s.danger} onClick={() => setPlanDraft(null)}>Cancel</button>
-                        <button type="submit" className={s.primary}><Check size={17} /> Save details</button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              ))}
-            </div>
-            {!task.subtasks.length && <p className={s.empty}>Add milestones or work items to build the delivery plan.</p>}
-          </>
-        )}
-        {tab === "timeline" && (
-          <div className={s.timeline}>
-            <div><span>Start</span><b>{task.startDate || "Not set"}</b></div>
-            {task.subtasks.map((x, i) => <div key={x.id} data-done={x.done}><span>Milestone {i + 1}</span><b>{x.title}</b><small>{x.done ? "Complete" : "Pending"}</small></div>)}
-            <div><span>Target finish</span><b>{task.endDate || "Not set"}</b></div>
-          </div>
-        )}
-        {tab === "team" && (
-          <div className={s.projectDetailGrid}>
-            <div className={s.glass}><h2>Owner</h2><p>{task.owner || "No owner assigned."}</p></div>
-            <div className={s.glass}><h2>Team</h2><p>{team.length ? team.join(" · ") : "No team members added."}</p></div>
-            <div className={s.glass}><h2>Stakeholders</h2><p>{stakeholders.length ? stakeholders.join(" · ") : "No stakeholders added."}</p></div>
-          </div>
-        )}
-        {tab === "risks" && (
-          <div className={s.projectDetailGrid}>
-            <div className={s.glass}><h2>Known risks</h2><p>{task.risks || "No risks added."}</p></div>
-            <div className={s.glass}><h2>Constraints</h2><p>{task.constraints || "No constraints added."}</p></div>
-          </div>
-        )}
-        {tab === "raci" && (
-          <div className={s.raciWrap}>
-            <table className={s.raci}>
-              <thead><tr><th>Work / decision</th><th>Responsible</th><th>Accountable</th><th>Consulted</th><th>Informed</th></tr></thead>
-              <tbody>
-                {raciRows.map((row, i) => <tr key={`${row.work}-${i}`}><th>{row.work || "Untitled work"}</th><td>{row.responsible || "—"}</td><td>{row.accountable || "—"}</td><td>{row.consulted || "—"}</td><td>{row.informed || "—"}</td></tr>)}
-              </tbody>
-            </table>
-            <p className={s.hint}>{task.raciData ? "Saved RACI assignments." : "The initial RACI is generated from the setup information."}</p>
-          </div>
-        )}
-        {tab === "notes" && <div className={s.glass}><h2>Project notes</h2><p>{task.notes || "No notes added."}</p></div>}
+        {tab === "plan" && <Plan task={task} data={data} />}
+        {tab === "timeline" && <Timeline task={task} data={data} />}
+        {tab === "team" && <Team task={task} data={data} />}
+        {tab === "risks" && <Risks task={task} data={data} />}
+        {tab === "raci" && <Raci task={task} data={data} />}
+        {tab === "notes" && <Notes task={task} data={data} />}
       </section>
       <p className={s.hint}>{current?.[1]} · {percent}% complete · {task.subtasks.length} plan items</p>
       {edit && <ProjectForm
