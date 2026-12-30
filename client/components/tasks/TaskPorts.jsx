@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FolderKanban, ShipWheel, User, Wrench, X } from "lucide-react";
 import { useDetail } from "../shared";
 import MaintenanceTasks from "./MaintenanceTasks";
 import PersonalTasks from "./PersonalTasks";
@@ -74,7 +73,7 @@ export default function TaskPorts({ data }) {
             </button>
           </div>
       )}
-      
+
             {history && <HistoryPanel entries={data.log.tasks} today={data.today} onClose={() => setHistory(false)} />}
 
       {open && (
