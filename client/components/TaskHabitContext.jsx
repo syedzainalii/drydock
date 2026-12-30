@@ -157,7 +157,7 @@ export function TaskHabitProvider({ children }) {
       const known = new Set(tasks.map((t) => t.id));
       const finished = tasks
         .filter((t) => t.done)
-        .map((t) => ({ id: t.id, title: t.title, day: t.doneOn, big: Boolean(t.big) }));
+        .map((t) => ({ id: t.id, title: t.title, day: t.doneOn, big: Boolean(t.big), space: t.space, category: t.category, technique: t.technique }));
       return { ...old, tasks: [...old.tasks.filter((e) => !known.has(e.id)), ...finished] };
     });
   }, [tasks, loaded]);

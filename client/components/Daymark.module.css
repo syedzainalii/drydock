@@ -485,3 +485,33 @@
 @media (min-width: 900px) {
   .boardLayout .pond .quad.ivy { height: clamp(420px, calc(100dvh - 350px), 620px); }
 }
+/* Switch button, history button and history panel */
+.helmRow { display: flex; align-items: center; gap: 8px; }
+.root .historyButton { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border: 2px solid var(--ink); border-radius: 50%; background: var(--glass); }
+.history { position: fixed; inset: 0 0 0 auto; width: min(420px, 100%); max-width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; border: 0; border-left: 1px solid var(--line); background: var(--sheet); color: var(--ink); animation: slideIn 0.25s ease; }
+.history::backdrop { background: rgb(5 12 32 / 0.45); }
+.historyBody { min-height: 100%; padding: 16px 16px 32px; }
+.historyBody header { display: flex; align-items: center; justify-content: space-between; }
+.historyBody h2 { margin: 0; font-family: var(--font-ovo), Ovo, serif; font-weight: 400; font-size: 1.8rem; }
+.root .historyBody header button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.historyFilters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.root .historyFilters button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 99px; font-size: 0.85rem; }
+.root .historyFilters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--sheet); font-weight: 600; }
+.historyFilters small { opacity: 0.7; }
+.historyBody h3 { margin: 18px 0 6px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.historyBody ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.historyBody li { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; }
+.historyBody li > svg { flex: none; color: #2f9e44; }
+.historyBody li div { min-width: 0; }
+.historyBody li b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.historyBody li p { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.historyBody li span { padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); font-size: 0.72rem; }
+.historyBody li span[data-space] { --tag: #d6456b; background: color-mix(in srgb, var(--tag) 20%, transparent); box-shadow: inset 0 0 0 1px var(--tag); font-weight: 600; }
+.historyBody li span[data-space="project"] { --tag: #2f6fd6; }
+.historyBody li span[data-space="maintenance"] { --tag: #b7791f; }
+.historyEmpty { margin-top: 32px; text-align: center; color: var(--muted); }
+@keyframes slideIn { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .history { animation: none; } }
+.helmRow { margin-bottom: 18px; }
+.root .helmRow .helm { margin: 0; }
+.page:has(.matrix) .helmRow { margin-bottom: 8px; }

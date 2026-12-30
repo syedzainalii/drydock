@@ -8,6 +8,7 @@ import PersonalTasks from "./PersonalTasks";
 import ProjectGoals from "./ProjectGoals";
 import TaskDetail from "./TaskDetail";
 import s from "../Daymark.module.css";
+import { FolderKanban, History, ShipWheel, User, Wrench, X } from "lucide-react";
 
 const ports = [
   { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
@@ -27,6 +28,7 @@ export default function TaskPorts({ data }) {
   const [openId, close] = useDetail();
   const [space, setSpace] = useState(null); // null: still reading the saved choice
   const [helm, setHelm] = useState(false);
+  const [history, setHistory] = useState(false);
   const task = data.tasks.find((t) => t.id === openId);
 
   useEffect(() => {
@@ -62,14 +64,18 @@ export default function TaskPorts({ data }) {
   return (
     <>
       {current && (
-        <>
-          <button type="button" className={s.helm} onClick={() => setHelm(true)} aria-haspopup="dialog">
-            <ShipWheel size={26} />
-            <span>{current.name}<small>Turn the wheel to switch</small></span>
-          </button>
-          <current.Screen key={current.id} data={data} />
-        </>
+          <div className={s.helmRow}>
+            <button type="button" className={s.helm} onClick={() => setHelm(true)} aria-haspopup="dialog">
+              <ShipWheel size={22} />
+              <span>Switch category</span>
+            </button>
+            <button type="button" className={s.historyButton} onClick={() => setHistory(true)} aria-haspopup="dialog" aria-label="History" title="History">
+              <History size={20} />
+            </button>
+          </div>
       )}
+      
+            {history && <HistoryPanel entries={data.log.tasks} today={data.today} onClose={() => setHistory(false)} />}
 
       {open && (
         <div
