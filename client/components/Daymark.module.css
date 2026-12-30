@@ -350,6 +350,20 @@
 .setupGrid .full { grid-column: 1 / -1; }
 .setupGrid textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--glass); resize: vertical; color: var(--ink); }
 .setupActions { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; }
+.editActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.fieldError { color: #b42318; font-size: .78rem; font-weight: 600; }
+.fieldHint { color: var(--muted); font-size: .76rem; font-weight: 400; }
+.readOnly { opacity: .72; cursor: not-allowed; }
+.discardConfirm { position: fixed; z-index: 110; width: min(440px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 22px; background: var(--sky); box-shadow: 0 18px 50px rgb(10 20 40 / .35); }
+.discardConfirm h3 { margin: 0 0 8px; font-size: 1.25rem; }
+.discardConfirm p { margin: 0 0 18px; color: var(--muted); }
+.discardConfirm > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.phaseEditor { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
+.phaseEditorTop { display: grid; gap: 3px; }
+.phaseEditorTop small { color: var(--muted); }
+.phaseEditorRow { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px; }
+.phaseEditorRow label { display: grid; gap: 5px; font-size: .82rem; font-weight: 600; }
+.workspaceHeaderActions { display: flex; align-items: center; gap: 12px; }
 .projectTabs { display: flex; gap: 7px; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
 .projectTabs button { flex: none; display: inline-flex; align-items: center; gap: 5px; min-height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); }
 .projectTabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -495,6 +509,15 @@
 
 @media (max-width: 700px) {
   .page, .page:has(.matrix) { padding-top: 64px; }
+  .setupGrid { grid-template-columns: 1fr; }
+  .setupGrid .full { grid-column: auto; }
+  .setupSteps button { font-size: .65rem; }
+  .setupActions { align-items: stretch; flex-direction: column; }
+  .setupActions > .danger { align-self: flex-start; }
+  .editActions { justify-content: stretch; }
+  .editActions button { flex: 1; }
+  .workspaceHeaderActions { align-items: flex-end; flex-direction: column-reverse; gap: 8px; }
+  .workspaceHeaderActions .primary { min-height: 44px; padding: 0 14px; }
 }
 /* Time picker with up and down buttons */
 .timePicker { position: relative; min-width: 0; }

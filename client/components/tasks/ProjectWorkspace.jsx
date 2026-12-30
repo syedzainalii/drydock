@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Plus, ShieldAlert, Users } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Pencil, Plus, ShieldAlert, Users } from "lucide-react";
 import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
 import WaterfallPassage from "./WaterfallPassage";
+import ProjectForm, { normalizeProject } from "./ProjectForm";
 import s from "../Daymark.module.css";
 
 const tabs = [
@@ -15,6 +16,7 @@ const tabs = [
 export default function ProjectWorkspace({ task, data, close }) {
   const [tab, setTab] = useState("overview");
   const [step, setStep] = useState("");
+  const [edit, setEdit] = useState(false);
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
   const method = techniques.project.find((x) => x.id === task.technique)?.name ?? "Project";
@@ -29,12 +31,68 @@ export default function ProjectWorkspace({ task, data, close }) {
   const current = tabs.find((x) => x[0] === tab);
   const config = task.methodConfig ?? {};
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
+  const existingPhases = task.waterfall?.phases?.map((x) => x.name) ?? null;
+  const saveEdit = (project, phaseNames) => {
+    const initial = normalizeProject(task, existingPhases);
+    const fields = ["title", "outcome", "projectType", "priority", "visibility", "owner", "stakeholders", "team",
+      "startDate", "endDate", "budget", "status", "successCriteria", "constraints", "risks", "notes"];
+    const change = {};
+    const history = [];
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    fields.forEach((field) => {
+      if (!same(initial[field], project[field])) {
+        change[field] = project[field];
+        history.push({ field, old: initial[field], new: project[field] });
+      }
+    });
+    if (initial.projectType !== project.projectType) {
+      change.category = project.projectType;
+      history.push({ field: "category", old: task.category ?? "", new: project.projectType });
+    }
+    if (initial.team !== project.team) change.raci = Boolean(project.team);
+    const configKeys = new Set([...Object.keys(initial.methodConfig), ...Object.keys(project.methodConfig)]);
+    configKeys.forEach((key) => {
+      if (!same(initial.methodConfig[key], project.methodConfig[key])) {
+        history.push({ field: `methodConfig.${key}`, old: initial.methodConfig[key], new: project.methodConfig[key] });
+      }
+    });
+    if (!same(initial.methodConfig, project.methodConfig)) change.methodConfig = project.methodConfig;
+
+    const savedNames = phaseNames ?? project.methodConfig.phases.split(",").map((x) => x.trim()).filter(Boolean);
+    const currentNames = task.waterfall?.phases?.map((x) => x.name) ?? [];
+    const phaseChanged = savedNames.length !== currentNames.length ||
+      savedNames.some((name, i) => name !== currentNames[i]);
+    if (existingPhases !== null && phaseChanged) {
+      const phases = currentNames.map((name, i) => ({ ...task.waterfall.phases[i], name: savedNames[i] ?? name }));
+      for (let i = currentNames.length; i < savedNames.length; i += 1) {
+        phases.push({ name: savedNames[i], due: "", approver: "", passedOn: null,
+          checks: [{ text: "Deliverable reviewed", done: false }] });
+      }
+      change.waterfall = { ...task.waterfall, phases };
+      change.methodConfig = { ...project.methodConfig, phases: savedNames.join(", ") };
+      savedNames.forEach((name, i) => {
+        if (name !== currentNames[i])
+          history.push({ field: `waterfall.phases[${i}].name`, old: currentNames[i] ?? null, new: name });
+      });
+    }
+    if (history.length) {
+      change.editHistory = [
+        ...(task.editHistory ?? []),
+        { at: new Date().toISOString(), changes: history },
+      ];
+      data.updateProject(task.id, change);
+    }
+    setEdit(false);
+  };
 
   return (
     <>
       <button type="button" className={s.back} onClick={close}><ChevronLeft size={18} /> All projects</button>
       <Header eyebrow={`${task.demo ? "Demo project · " : ""}${method} · ${task.category}`} title={task.title}>
-        <Porthole done={done} total={task.subtasks.length || 1} />
+        <div className={s.workspaceHeaderActions}>
+          <button type="button" className={s.primary} onClick={() => setEdit(true)}><Pencil size={18} /> Edit project</button>
+          <Porthole done={done} total={task.subtasks.length || 1} />
+        </div>
       </Header>
       <div className={s.projectTabs} role="tablist">
         {tabs.map(([id, name, Icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={17} />{name}</button>)}
@@ -130,6 +188,13 @@ export default function ProjectWorkspace({ task, data, close }) {
         {tab === "notes" && <div className={s.glass}><h2>Project notes</h2><p>{task.notes || "No notes added."}</p></div>}
       </section>
       <p className={s.hint}>{current?.[1]} · {percent}% complete · {task.subtasks.length} plan items</p>
+      {edit && <ProjectForm
+        mode="edit"
+        initialProject={task}
+        editWaterfall={existingPhases !== null ? { existingPhases } : null}
+        onSave={saveEdit}
+        onClose={() => setEdit(false)}
+      />}
     </>
   );
 }
