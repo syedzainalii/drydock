@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { fromKey } from "../TaskHabitContext";
 import { generatedRaci } from "./ProjectForm";
 import s from "./ProjectTabs.module.css";
@@ -148,7 +148,7 @@ export function Plan({ task, data }) {
   );
 }
 
-/* ---------- Timeline: the sea chart ---------- */
+/* ---------- Timeline: the Gantt chart ---------- */
 
 export function Timeline({ task, data }) {
   const dated = task.subtasks.filter((x) => startOf(x) || endOf(x));
@@ -157,39 +157,88 @@ export function Timeline({ task, data }) {
   const first = all[0];
   const span = Math.max(1, daysBetween(first, all[all.length - 1]));
   const at = (day) => (daysBetween(first, day) / span) * 100;
+  const projectFrom = task.startDate || task.endDate || data.today;
+  const projectTo = task.endDate || task.startDate || data.today;
+  const projectA = Math.min(at(projectFrom), at(projectTo));
+  const projectWidth = Math.abs(at(projectTo) - at(projectFrom));
+  const progressOf = (x) => Number.isFinite(Number(x.progress)) ? Number(x.progress) : (x.done ? 100 : 0);
+  const changeDate = (x, key, value) => {
+    const change = key === "start" ? { startDate: value, startTime: "" } : { endDate: value, endTime: "" };
+    if (x.milestone) change[key === "start" ? "endDate" : "startDate"] = value;
+    editItem(task, data, x.id, change);
+  };
+  const toggleMilestone = (x) => {
+    const date = endOf(x) || startOf(x) || data.today;
+    editItem(task, data, x.id, {
+      milestone: !x.milestone,
+      ...(x.milestone ? {} : { startDate: date, endDate: date, startTime: "", endTime: "" }),
+    });
+  };
   // Removes dates only. The plan items themselves stay.
   const clearDates = (ids) =>
     data.updateProject(task.id, {
-      subtasks: task.subtasks.map((x) => (ids.includes(x.id) ? { ...x, startDate: "", endDate: "", startTime: "", endTime: "" } : x)),
+      subtasks: task.subtasks.map((x) => (ids.includes(x.id) ? { ...x, startDate: "", endDate: "", startTime: "", endTime: "", milestone: false } : x)),
     });
   const reset = () => window.confirm("Reset the timeline? This removes the dates from every plan item.") && clearDates(dated.map((x) => x.id));
 
   return (
     <div className={s.pt}>
       <div className={s.card}>
-        <h2>Sea chart</h2>
-        <p className={s.muted}>The red line is today. Bars turn orange when overdue.</p>
+        <h2>Gantt chart</h2>
+        <p className={s.muted}>The red line is today. Edit dates, milestones, progress, and dependencies directly on the chart.</p>
+        {(task.startDate || task.endDate) && (
+          <div className={`${s.lane} ${s.projectLane}`}>
+            <span>Project</span>
+            <div>
+              <i data-project="true" style={{ left: `min(${projectA}%, 100% - 10px)`, width: `max(10px, ${projectWidth}%)` }} title={`${projectFrom} to ${projectTo}`} />
+              <u style={{ left: `${at(data.today)}%` }} />
+            </div>
+            <small>{task.startDate || "no start"} → {task.endDate || "no target finish"}</small>
+          </div>
+        )}
         {dated.map((x) => {
           const from = startOf(x) || endOf(x);
           const to = endOf(x) || startOf(x);
           const a = Math.min(at(from), at(to));
+          const progress = progressOf(x);
+          const predecessor = task.subtasks.find((item) => item.id === x.dependency);
+          const milestoneDate = endOf(x) || startOf(x);
           return (
             <div key={x.id} className={s.lane}>
               <span>{x.title}</span>
               <div>
-                <i data-done={x.done} data-late={!x.done && to < data.today} style={{ left: `min(${a}%, 100% - 10px)`, width: `max(10px, ${Math.abs(at(to) - at(from))}%)` }} title={`${from} to ${to}`} />
+                {x.milestone ? (
+                  <em className={s.milestone} style={{ left: `min(${at(milestoneDate)}%, 100% - 10px)` }} title={`Milestone: ${milestoneDate}`} />
+                ) : (
+                  <i data-done={x.done} data-late={!x.done && to < data.today} style={{ left: `min(${a}%, 100% - 10px)`, width: `max(10px, ${Math.abs(at(to) - at(from))}%)` }} title={`${from} to ${to}`}>
+                    <b className={s.progress} style={{ width: `${progress}%` }} />
+                  </i>
+                )}
                 <u style={{ left: `${at(data.today)}%` }} />
               </div>
-              <small>
-                {from === to ? from : `${from} → ${to}`}{" "}
+              <div className={s.ganttTools}>
+                <label><input type="checkbox" checked={Boolean(x.milestone)} onChange={() => toggleMilestone(x)} /> Milestone</label>
+                {x.milestone ? (
+                  <label>Milestone date<input type="date" value={milestoneDate} onChange={(e) => changeDate(x, "end", e.target.value)} /></label>
+                ) : (
+                  <>
+                    <label>Start<input type="date" value={startOf(x)} onChange={(e) => changeDate(x, "start", e.target.value)} /></label>
+                    <label>End<input type="date" value={endOf(x)} onChange={(e) => changeDate(x, "end", e.target.value)} /></label>
+                  </>
+                )}
+                <label>Progress<input type="range" min="0" max="100" value={progress} onChange={(e) => editItem(task, data, x.id, { progress: Number(e.target.value) })} /> <small>{progress}%</small></label>
+                <label>Depends on<select value={x.dependency ?? ""} onChange={(e) => editItem(task, data, x.id, { dependency: e.target.value })}>
+                  <option value="">None</option>
+                  {task.subtasks.filter((item) => item.id !== x.id).map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
+                </select></label>
+                {predecessor && <span className={s.dependencyArrow}>→ depends on {predecessor.title}</span>}
                 <button type="button" className={s.plain} aria-label={`Clear dates for ${x.title}`} onClick={() => clearDates([x.id])}><X size={14} /></button>
-              </small>
+              </div>
             </div>
           );
         })}
         {!dated.length && <p className={s.empty}>Give a plan item a date to put it on the chart.</p>}
         <p className={s.axis}><span>{first}</span><span>{all[all.length - 1]}</span></p>
-        <p className={s.muted}>Project: {task.startDate || "no start"} → {task.endDate || "no target finish"}</p>
         <button type="button" className={s.plain} disabled={!dated.length} onClick={reset}><RotateCcw size={16} /> Reset timeline</button>
       </div>
 
@@ -397,7 +446,7 @@ export function Raci({ task, data }) {
 
 const kinds = ["Note", "Decision", "Meeting", "Problem"];
 
-export function Notes({ task, data }) {
+export function Notes({ task, data, onEdit }) {
   const [text, setText] = useState("");
   const [kind, setKind] = useState(kinds[0]);
   const entries = task.noteList ?? [];
@@ -412,9 +461,13 @@ export function Notes({ task, data }) {
 
   return (
     <div className={s.pt}>
-      <label className={s.card}>Project note (always on top)
-        <textarea rows={3} value={task.notes ?? ""} placeholder="Anything the team should know" onChange={(e) => data.updateProject(task.id, { notes: e.target.value })} />
-      </label>
+      <div className={`${s.card} ${s.goal}`}>
+        <div className={s.cardTop}>
+          <h2>Project note</h2>
+          <button type="button" className={s.plain} onClick={onEdit}><Pencil size={16} /> Edit project</button>
+        </div>
+        <p>{task.notes || "No project note added."}</p>
+      </div>
       <form onSubmit={add} className={s.card}>
         <textarea rows={2} aria-label="New log entry" placeholder="What happened or was decided?" value={text} onChange={(e) => setText(e.target.value)} />
         <div className={s.pills}>

@@ -5,7 +5,7 @@ import { Check, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
 
 const LEVELS = ["", "Low", "Medium", "High"];
-const BLANK = { text: "", chance: 2, impact: 2, owner: "", response: "" };
+const BLANK = { text: "", chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "" };
 const names = (text) => (text || "").split(",").map((x) => x.trim()).filter(Boolean);
 
 // Likelihood x impact gives the rating.
@@ -13,7 +13,7 @@ const rate = (r) => (r.chance * r.impact >= 6 ? "High" : r.chance * r.impact >= 
 
 export function Risks({ task, data }) {
   const risks = task.riskList ?? (task.risks || "").split(/[;,\n]/).map((x) => x.trim()).filter(Boolean)
-    .map((text, i) => ({ id: `setup-${i}`, text, chance: 2, impact: 2, owner: "", response: "", closed: false }));
+    .map((text, i) => ({ id: `setup-${i}`, text, chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "", closed: false }));
   const people = [...new Set([...names(task.owner), ...names(task.team), ...names(task.stakeholders), ...names(task.shareholders)])];
   const [draft, setDraft] = useState(BLANK);
   const [cell, setCell] = useState("");
@@ -78,6 +78,10 @@ export function Risks({ task, data }) {
             <div><dt>Impact</dt><dd>{LEVELS[r.impact]}</dd></div>
             <div><dt>Risk owner</dt><dd>{r.owner || "Unassigned"}</dd></div>
           </dl>
+          <div className={s.impactGrid}>
+            <p><small>Potential delay</small>{r.delayImpact || "Not estimated."}</p>
+            <p><small>Potential budget increase</small>{r.budgetImpact || "Not estimated."}</p>
+          </div>
           <p><small>Mitigation plan</small>{r.response || "Not defined yet."}</p>
           <div className={s.actions}>
             <button type="button" onClick={() => edit(r)}><Pencil size={15} /> Edit</button>
@@ -90,14 +94,18 @@ export function Risks({ task, data }) {
       {!shown.length && <p className={s.empty}>No risks recorded yet.</p>}
 
       <form ref={form} onSubmit={submit} className={s.form}>
-        <h2>{editing ? "Edit risk" : "Add a risk"}</h2>
-        <label className={s.wide}>Risk description<input value={draft.text} onChange={(e) => set("text", e.target.value)} /></label>
+        <h2>{editing ? "Edit Risk & Impact Assessment" : "Add Risk & Impact Assessment"}</h2>
+        <label className={s.wide}>Risk event
+          <input value={draft.text} onChange={(e) => set("text", e.target.value)} placeholder="What could increase the budget or delay the task?" />
+        </label>
         <label>Likelihood<select value={draft.chance} onChange={(e) => set("chance", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{LEVELS[n]}</option>)}</select></label>
         <label>Impact<select value={draft.impact} onChange={(e) => set("impact", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{LEVELS[n]}</option>)}</select></label>
         <label className={s.wide}>Risk owner<select value={draft.owner} onChange={(e) => set("owner", e.target.value)}>
           <option value="">Unassigned</option>
           {people.map((p) => <option key={p}>{p}</option>)}
         </select></label>
+        <label>Potential delay<input value={draft.delayImpact} onChange={(e) => set("delayImpact", e.target.value)} placeholder="e.g. 5 working days" /></label>
+        <label>Potential budget increase<input value={draft.budgetImpact} onChange={(e) => set("budgetImpact", e.target.value)} placeholder="e.g. $10,000 or 15%" /></label>
         <label className={s.wide}>Mitigation plan<textarea rows={3} value={draft.response} onChange={(e) => set("response", e.target.value)} /></label>
         <div className={`${s.wide} ${s.actions}`}>
           <button type="submit" className={s.solid}>{editing ? <Check size={16} /> : <Plus size={16} />} {editing ? "Save changes" : "Add risk"}</button>

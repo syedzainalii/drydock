@@ -61,6 +61,16 @@
 .lane i[data-done="true"] { background: var(--gold); }
 .lane i[data-late="true"] { background: var(--storm); }
 .lane u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--accent); }
+.lane i[data-project="true"] { background: var(--accent); }
+.projectLane { padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.progress { position: absolute; inset: 0 auto 0 0; display: block; border-radius: inherit; background: var(--gold); }
+.milestone { position: absolute; top: 3px; width: 14px; height: 14px; rotate: 45deg; background: var(--gold); border: 2px solid var(--ink); }
+.ganttTools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.ganttTools label { font-size: 0.68rem; }
+.ganttTools input[type="date"], .ganttTools select { width: 100%; min-height: 34px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--glass); color: var(--ink); font: inherit; }
+.ganttTools input[type="checkbox"] { width: 16px; height: 16px; }
+.ganttTools input[type="range"] { width: 100%; }
+.dependencyArrow { grid-column: 1 / -1; color: var(--muted); font-size: 0.72rem; overflow-wrap: anywhere; }
 .axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.72rem; }
 .pt .loose { grid-template-columns: minmax(0, 1fr) minmax(0, 170px); align-items: center; }
 
@@ -97,6 +107,6 @@
 
 @media (min-width: 800px) {
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .lane { grid-template-columns: 180px minmax(0, 1fr) 190px; align-items: center; gap: 10px; }
+  .lane { grid-template-columns: 180px minmax(0, 1fr) 260px; align-items: center; gap: 10px; }
 }
 @keyframes bob { 50% { rotate: 8deg; } }

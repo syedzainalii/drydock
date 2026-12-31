@@ -156,7 +156,7 @@ export default function ProjectWorkspace({ task, data, close }) {
         {tab === "team" && <Team task={task} data={data} />}
         {tab === "risks" && <Risks task={task} data={data} />}
         {tab === "raci" && <Raci task={task} data={data} />}
-        {tab === "notes" && <Notes task={task} data={data} />}
+        {tab === "notes" && <Notes task={task} data={data} onEdit={() => setEdit(true)} />}
       </section>
       <p className={s.hint}>{current?.[1]} · {percent}% complete · {task.subtasks.length} plan items</p>
       {edit && <ProjectForm
