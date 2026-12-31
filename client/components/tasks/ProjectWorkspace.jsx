@@ -5,6 +5,7 @@ import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, P
 import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
 import WaterfallPassage from "./WaterfallPassage";
+import ScrumRegatta from "./ScrumRegatta";
 import { Notes, Overview, Plan, Timeline } from "./ProjectTabs";
 import { Raci, Team } from "./TeamRaci";
 import { Risks } from "./RiskRegister";
@@ -17,12 +18,18 @@ const tabs = [
 ];
 
 export default function ProjectWorkspace({ task, data, close }) {
-  const [tab, setTab] = useState("overview");
+  const isScrum = task.technique === "scrum";
+  const [tab, setTab] = useState(isScrum ? "method" : "overview");
   const [edit, setEdit] = useState(false);
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
   const method = techniques.project.find((x) => x.id === task.technique)?.name ?? "Project";
-  const current = tabs.find((x) => x[0] === tab);
+  // Scrum plans in sprints, so it swaps the fixed Plan and Timeline tabs for one Sprint tab.
+  const shownTabs = isScrum
+    ? tabs.filter(([id]) => id !== "plan" && id !== "timeline").map((x) => (x[0] === "method" ? ["method", "Sprint", x[2]] : x))
+    : tabs;
+  const current = shownTabs.find((x) => x[0] === tab);
+  const go = (id) => setTab(isScrum && (id === "plan" || id === "timeline") ? "method" : id);
   const config = task.methodConfig ?? {};
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
   const existingPhases = task.waterfall?.phases?.map((x) => x.name) ?? null;
@@ -113,20 +120,15 @@ export default function ProjectWorkspace({ task, data, close }) {
         </div>
       </Header>
       <div className={s.projectTabs} role="tablist">
-        {tabs.map(([id, name, Icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={17} />{name}</button>)}
+        {shownTabs.map(([id, name, Icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={17} />{name}</button>)}
       </div>
       <section className={s.projectWorkspace}>
-        {tab === "overview" && <Overview task={task} data={data} go={setTab} />}
+        {tab === "overview" && <Overview task={task} data={data} go={go} />}
         {tab === "method" && task.technique === "waterfall" && (
           <WaterfallPassage key={task.id} task={task} data={data} />
         )}
-        {tab === "method" && task.technique === "scrum" && (
-          <div className={s.methodView}>
-            <div className={s.methodLead}><b>Sprint command center</b><p>Keep the sprint goal visible, protect the backlog, and end with a review and retrospective.</p></div>
-            <div className={s.scrumGrid}><div className={s.glass}><h2>Sprint goal</h2><p>{config.sprintGoal || "No sprint goal added."}</p></div><div className={s.glass}><h2>Sprint length</h2><p>{config.sprintLength || "2 weeks"}</p></div><div className={s.glass}><h2>Product owner</h2><p>{config.productOwner || task.owner || "Not assigned"}</p></div><div className={s.glass}><h2>Scrum master</h2><p>{config.scrumMaster || "Not assigned"}</p></div></div>
-            <div className={s.glass}><h2>Definition of done</h2><p>{config.definitionOfDone || "No definition of done added."}</p></div>
-            <div className={s.planList}>{task.subtasks.map((x, i) => <button key={x.id} type="button" aria-pressed={x.done} onClick={() => data.toggleSubtask(task.id, x.id)}><span>{i + 1}</span><b>{x.title}</b><Check size={18} /></button>)}</div>
-          </div>
+        {tab === "method" && isScrum && (
+          <ScrumRegatta key={task.id} task={task} data={data} />
         )}
         {tab === "method" && task.technique === "apf" && (
           <div className={s.methodView}>
@@ -158,7 +160,7 @@ export default function ProjectWorkspace({ task, data, close }) {
         {tab === "raci" && <Raci task={task} data={data} />}
         {tab === "notes" && <Notes task={task} data={data} onEdit={() => setEdit(true)} />}
       </section>
-      <p className={s.hint}>{current?.[1]} · {percent}% complete · {task.subtasks.length} plan items</p>
+      <p className={s.hint}>{current?.[1]} · {percent}% complete · {task.subtasks.length} {isScrum ? "stories" : "plan items"}</p>
       {edit && <ProjectForm
         mode="edit"
         initialProject={task}
