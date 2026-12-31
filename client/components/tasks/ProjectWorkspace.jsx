@@ -5,7 +5,9 @@ import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, P
 import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
 import WaterfallPassage from "./WaterfallPassage";
-import { Notes, Overview, Plan, Raci, Risks, Team, Timeline } from "./ProjectTabs";
+import { Notes, Overview, Plan, Timeline } from "./ProjectTabs";
+import { Raci, Team } from "./TeamRaci";
+import { Risks } from "./RiskRegister";
 import ProjectForm, { normalizeProject } from "./ProjectForm";
 import s from "../Daymark.module.css";
 

@@ -33,6 +33,8 @@ function start(task) {
 }
 
 const daysBetween = (from, to) => Math.round((fromKey(to) - fromKey(from)) / 86400000);
+const amount = (value) => Number(value) || 0;
+const money = (value) => (value === undefined || value === "" ? "—" : amount(value).toLocaleString());
 
 export default function WaterfallPassage({ task, data }) {
   const flow = task.waterfall ?? start(task);
@@ -56,6 +58,9 @@ export default function WaterfallPassage({ task, data }) {
     return all.length ? Math.round((all.filter((x) => x.done).length / all.length) * 100) : 0;
   };
 
+  const planned = phases.reduce((n, p) => n + amount(p.budget), 0);
+  const used = phases.reduce((n, p) => n + amount(p.spent), 0);
+
   const save = (change, type, detail = {}, extra = {}) =>
     data.updateProject(task.id, {
       ...extra,
@@ -69,7 +74,7 @@ export default function WaterfallPassage({ task, data }) {
 
   const needsReason = !passed && late(phase) > 0 && !phase.delayReason;
   const blockers = [
-    ...(sel > current ? [`Open the ${phases[current].name} gate first`] : []),
+    ...(sel > current ? [`Complete the ${phases[current].name} phase first`] : []),
     ...(!phase.checks.length ? ["Add at least one exit check"] : []),
     ...phase.checks.filter((c) => !c.done).map((c) => `Tick “${c.text}”`),
     ...work.filter((x) => !x.done).map((x) => `Finish “${x.title}”`),
@@ -107,6 +112,19 @@ export default function WaterfallPassage({ task, data }) {
     setUpstream(null);
   };
 
+  // Starts the phases again. Names, dates, budgets and exit checks are kept.
+  const reset = () => {
+    if (!window.confirm("Reset progress? All phases reopen and every exit check is cleared. Dates, budgets and plan items are kept.")) return;
+    save(
+      { current: 0, changes: [], phases: phases.map((p) => ({ ...p, passedOn: null, delayReason: "", checks: p.checks.map((c) => ({ ...c, done: false })) })) },
+      "progress_reset",
+      {},
+      { status: "Active" },
+    );
+    setPicked(null);
+    setUpstream(null);
+  };
+
   const addCheck = (event) => {
     event.preventDefault();
     if (!check.trim()) return;
@@ -134,10 +152,10 @@ export default function WaterfallPassage({ task, data }) {
   return (
     <div className={s.wrap}>
       <dl className={s.hud}>
-        <div><dt>Gates open</dt><dd>{Math.min(current, phases.length)}/{phases.length}</dd></div>
-        <div data-bad={!finished && late(phases[current]) > 0}><dt>Health</dt><dd>{finished ? "Arrived" : late(phases[current]) ? `${late(phases[current])}d late` : "On time"}</dd></div>
+        <div><dt>Phases complete</dt><dd>{Math.min(current, phases.length)}/{phases.length}</dd></div>
+        <div data-bad={!finished && late(phases[current]) > 0}><dt>Schedule</dt><dd>{finished ? "Completed" : late(phases[current]) ? `${late(phases[current])}d late` : "On time"}</dd></div>
         <div><dt>{finished ? "Finished" : "Forecast finish"}</dt><dd>{forecast}</dd></div>
-        <div><dt>Upstream changes</dt><dd>{changes.length}{added > 0 && <small> +{added}d</small>}</dd></div>
+        <div><dt>Change requests</dt><dd>{changes.length}{added > 0 && <small> +{added}d</small>}</dd></div>
       </dl>
 
       <div className={s.river} ref={river}>
@@ -169,25 +187,31 @@ export default function WaterfallPassage({ task, data }) {
       </div>
 
       <p className={s.next} role="status">
-        <b>Next:</b> {finished ? "Every gate is open. Your project has arrived." : passed ? "This gate is open. Pick the glowing basin to continue." : blockers[0] ?? "Hold the wheel to open the gate."}
+        <b>Next:</b> {finished ? "All phases are complete." : passed ? "This phase is complete. Select the current phase to continue." : blockers[0] ?? "Hold the wheel to approve this phase."}
       </p>
 
       <section className={s.panel}>
         <header>
           <h2>{phase.name}</h2>
-          <span data-state={passed ? "passed" : sel === current ? "now" : "closed"}>{passed ? "Gate open" : sel === current ? "In progress" : "Waiting"}</span>
+          <span data-state={passed ? "passed" : sel === current ? "now" : "closed"}>{passed ? "Completed" : sel === current ? "In progress" : "Not started"}</span>
         </header>
 
         <div className={s.fields}>
           <label>Planned finish
             <input type="date" value={phase.due} disabled={passed} onChange={(e) => editPhase({ due: e.target.value }, "date_planned", { due: e.target.value })} />
           </label>
-          <label>Who approves?
+          <label>Approver
             <input value={phase.approver} disabled={passed} placeholder="Name" onChange={(e) => editPhase({ approver: e.target.value })} />
+          </label>
+          <label>Phase budget
+            <input type="number" min="0" inputMode="decimal" value={phase.budget ?? ""} placeholder="0" onChange={(e) => editPhase({ budget: e.target.value })} />
+          </label>
+          <label>Budget used
+            <input type="number" min="0" inputMode="decimal" value={phase.spent ?? ""} placeholder="0" onChange={(e) => editPhase({ spent: e.target.value })} />
           </label>
         </div>
 
-        <h3>Exit checks <small>each one raises the water</small></h3>
+        <h3>Exit checks <small>all must be ticked to complete the phase</small></h3>
         <div className={s.stones}>
           {phase.checks.map((c, j) => (
             <span key={j} className={s.stone} data-done={c.done}>
@@ -210,7 +234,7 @@ export default function WaterfallPassage({ task, data }) {
           </form>
         )}
 
-        <h3>Cargo <small>plan items in this phase</small></h3>
+        <h3>Plan items <small>assigned to this phase</small></h3>
         <div className={s.stones}>
           {work.map((x) => (
             <span key={x.id} className={s.stone} data-done={x.done}>
@@ -225,11 +249,11 @@ export default function WaterfallPassage({ task, data }) {
               )}
             </span>
           ))}
-          {!work.length && <p className={s.muted}>No cargo loaded.</p>}
+          {!work.length && <p className={s.muted}>No plan items assigned.</p>}
         </div>
         {!passed && unlinked.length > 0 && (
-          <select aria-label="Load a plan item into this phase" value="" onChange={(e) => save({ links: { ...links, [e.target.value]: sel } }, "work_linked", { phase: phase.name, item: e.target.value })}>
-            <option value="" disabled>Load from your plan…</option>
+          <select aria-label="Assign a plan item to this phase" value="" onChange={(e) => save({ links: { ...links, [e.target.value]: sel } }, "work_linked", { phase: phase.name, item: e.target.value })}>
+            <option value="" disabled>Assign a plan item…</option>
             {unlinked.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
           </select>
         )}
@@ -247,12 +271,12 @@ export default function WaterfallPassage({ task, data }) {
 
         {passed && !upstream && (
           <button type="button" className={s.plain} onClick={() => setUpstream({ note: "", category: REASONS[0], days: "" })}>
-            <RotateCcw size={16} /> Swim upstream (reopen)
+            <RotateCcw size={16} /> Reopen phase
           </button>
         )}
         {passed && upstream && (
           <form onSubmit={reopen} className={s.upstream}>
-            <p>This reopens {current - sel} {current - sel === 1 ? "gate" : "gates"}, clears their checks and moves their dates.</p>
+            <p>This reopens {current - sel} {current - sel === 1 ? "phase" : "phases"}, clears the exit checks and moves the planned dates.</p>
             <input aria-label="What needs to change" required placeholder="What needs to change?" value={upstream.note} onChange={(e) => setUpstream({ ...upstream, note: e.target.value })} />
             <div className={s.fields}>
               <label>Reason<select value={upstream.category} onChange={(e) => setUpstream({ ...upstream, category: e.target.value })}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select></label>
@@ -267,20 +291,33 @@ export default function WaterfallPassage({ task, data }) {
       </section>
 
       <details className={s.log}>
-        <summary>Ship&apos;s log: planned against actual, and changes</summary>
-        <table>
-          <thead><tr><th>Phase</th><th>Planned</th><th>Actual</th><th>Late</th></tr></thead>
-          <tbody>
-            {phases.map((p, i) => (
-              <tr key={i}><th>{p.name}</th><td>{p.due || "—"}</td><td>{p.passedOn || "—"}</td><td data-bad={late(p) > 0}>{late(p) ? `${late(p)}d` : "—"}</td></tr>
-            ))}
-          </tbody>
-        </table>
+        <summary>Phase report: schedule, budget and changes</summary>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{ minWidth: 540 }}>
+            <thead><tr><th>Phase</th><th>Planned finish</th><th>Actual finish</th><th>Delay</th><th>Budget</th><th>Used</th><th>Remaining</th></tr></thead>
+            <tbody>
+              {phases.map((p, i) => (
+                <tr key={i}>
+                  <th>{p.name}</th><td>{p.due || "—"}</td><td>{p.passedOn || "—"}</td><td data-bad={late(p) > 0}>{late(p) ? `${late(p)}d` : "—"}</td>
+                  <td>{money(p.budget)}</td><td>{money(p.spent)}</td>
+                  <td data-bad={amount(p.spent) > amount(p.budget)}>{p.budget || p.spent ? (amount(p.budget) - amount(p.spent)).toLocaleString() : "—"}</td>
+                </tr>
+              ))}
+              <tr>
+                <th>Total</th><td /><td /><td /><th>{planned.toLocaleString()}</th><th>{used.toLocaleString()}</th>
+                <td data-bad={used > planned}>{(planned - used).toLocaleString()}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className={s.muted}>Overall project budget: {task.budget || "not set"}</p>
         {changes.map((c) => (
           <p key={c.at}><b>{c.phase}:</b> {c.reason} <span className={s.muted}>({c.category ?? "Change"}, +{c.days}d, {c.at.slice(0, 10)})</span></p>
         ))}
-        {!changes.length && <p className={s.muted}>No upstream changes so far.</p>}
+        {!changes.length && <p className={s.muted}>No change requests so far.</p>}
       </details>
+
+      <button type="button" className={s.plain} onClick={reset}><RotateCcw size={16} /> Reset progress</button>
     </div>
   );
 }
@@ -318,7 +355,7 @@ function Wheel({ disabled, left, onOpen }) {
       onClick={(e) => { if (e.detail === 0) onOpen(); }}
     >
       <ShipWheel size={30} />
-      <span>{disabled ? `Gate locked: ${left} to go` : holding ? "Keep holding…" : "Hold to open the gate"}</span>
+      <span>{disabled ? `Locked: ${left} ${left === 1 ? "item" : "items"} remaining` : holding ? "Keep holding…" : "Hold to approve phase"}</span>
     </button>
   );
 }
