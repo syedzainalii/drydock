@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronDown, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { fromKey } from "../TaskHabitContext";
 import { generatedRaci } from "./ProjectForm";
 import s from "./ProjectTabs.module.css";
@@ -157,6 +157,12 @@ export function Timeline({ task, data }) {
   const first = all[0];
   const span = Math.max(1, daysBetween(first, all[all.length - 1]));
   const at = (day) => (daysBetween(first, day) / span) * 100;
+  // Removes dates only. The plan items themselves stay.
+  const clearDates = (ids) =>
+    data.updateProject(task.id, {
+      subtasks: task.subtasks.map((x) => (ids.includes(x.id) ? { ...x, startDate: "", endDate: "", startTime: "", endTime: "" } : x)),
+    });
+  const reset = () => window.confirm("Reset the timeline? This removes the dates from every plan item.") && clearDates(dated.map((x) => x.id));
 
   return (
     <div className={s.pt}>
@@ -174,13 +180,17 @@ export function Timeline({ task, data }) {
                 <i data-done={x.done} data-late={!x.done && to < data.today} style={{ left: `min(${a}%, 100% - 10px)`, width: `max(10px, ${Math.abs(at(to) - at(from))}%)` }} title={`${from} to ${to}`} />
                 <u style={{ left: `${at(data.today)}%` }} />
               </div>
-              <small>{from === to ? from : `${from} → ${to}`}</small>
+              <small>
+                {from === to ? from : `${from} → ${to}`}{" "}
+                <button type="button" className={s.plain} aria-label={`Clear dates for ${x.title}`} onClick={() => clearDates([x.id])}><X size={14} /></button>
+              </small>
             </div>
           );
         })}
         {!dated.length && <p className={s.empty}>Give a plan item a date to put it on the chart.</p>}
         <p className={s.axis}><span>{first}</span><span>{all[all.length - 1]}</span></p>
         <p className={s.muted}>Project: {task.startDate || "no start"} → {task.endDate || "no target finish"}</p>
+        <button type="button" className={s.plain} disabled={!dated.length} onClick={reset}><RotateCcw size={16} /> Reset timeline</button>
       </div>
 
       {loose.length > 0 && (
