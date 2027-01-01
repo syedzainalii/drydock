@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { ArrowRight, Check, CirclePlus, Search } from "lucide-react";
-import { Header, markOpened } from "../shared";
-import { fromKey } from "../TaskHabitContext";
-import { techniques } from "./techniques";
+import { Header, markOpened } from "../../shared";
+import { fromKey } from "../../TaskHabitContext";
+import { techniques } from "../techniques";
 import s from "./ProjectGoals.module.css";
 
 const methods = techniques.project;
