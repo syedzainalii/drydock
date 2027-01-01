@@ -659,3 +659,4 @@
 .guide ol { margin: 0; padding-left: 18px; list-style: decimal; font-size: 0.82rem; line-height: 1.55; color: var(--muted); }
 .root[data-phase="night"] { color-scheme: dark; }
 .root select option { background: var(--sheet); color: var(--ink); }
+.page:has([data-wide]) { max-width: 1400px; }

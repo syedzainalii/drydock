@@ -6,7 +6,9 @@ import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
 import WaterfallPassage from "./WaterfallPassage";
 import ScrumRegatta from "./ScrumRegatta";
-import { Notes, Overview, Plan, Timeline } from "./ProjectTabs";
+import { Notes, Plan, Timeline } from "./ProjectTabs";
+import ProjectChart from "./ProjectChart";
+import SprintTimeline from "./SprintTimeline";
 import { Raci, Team } from "./TeamRaci";
 import { Risks } from "./RiskRegister";
 import ProjectForm, { normalizeProject } from "./ProjectForm";
@@ -19,17 +21,17 @@ const tabs = [
 
 export default function ProjectWorkspace({ task, data, close }) {
   const isScrum = task.technique === "scrum";
-  const [tab, setTab] = useState(isScrum ? "method" : "overview");
+  const [tab, setTab] = useState("overview");
   const [edit, setEdit] = useState(false);
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
   const method = techniques.project.find((x) => x.id === task.technique)?.name ?? "Project";
-  // Scrum plans in sprints, so it swaps the fixed Plan and Timeline tabs for one Sprint tab.
+  // Scrum plans in sprints, so the Sprint tab replaces the fixed Plan tab.
   const shownTabs = isScrum
-    ? tabs.filter(([id]) => id !== "plan" && id !== "timeline").map((x) => (x[0] === "method" ? ["method", "Sprint", x[2]] : x))
+    ? tabs.filter(([id]) => id !== "plan").map((x) => (x[0] === "method" ? ["method", "Sprint", x[2]] : x))
     : tabs;
   const current = shownTabs.find((x) => x[0] === tab);
-  const go = (id) => setTab(isScrum && (id === "plan" || id === "timeline") ? "method" : id);
+  const go = (id) => setTab(isScrum && id === "plan" ? "method" : id);
   const config = task.methodConfig ?? {};
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
   const existingPhases = task.waterfall?.phases?.map((x) => x.name) ?? null;
@@ -122,8 +124,8 @@ export default function ProjectWorkspace({ task, data, close }) {
       <div className={s.projectTabs} role="tablist">
         {shownTabs.map(([id, name, Icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={17} />{name}</button>)}
       </div>
-      <section className={s.projectWorkspace}>
-        {tab === "overview" && <Overview task={task} data={data} go={go} />}
+        <section className={s.projectWorkspace} data-wide>
+        {tab === "overview" && <ProjectChart task={task} data={data} go={go} />}
         {tab === "method" && task.technique === "waterfall" && (
           <WaterfallPassage key={task.id} task={task} data={data} />
         )}
@@ -154,7 +156,7 @@ export default function ProjectWorkspace({ task, data, close }) {
           </div>
         )}
         {tab === "plan" && <Plan task={task} data={data} />}
-        {tab === "timeline" && <Timeline task={task} data={data} />}
+                {tab === "timeline" && (isScrum ? <SprintTimeline task={task} data={data} /> : <Timeline task={task} data={data} />)}
         {tab === "team" && <Team task={task} data={data} />}
         {tab === "risks" && <Risks task={task} data={data} />}
         {tab === "raci" && <Raci task={task} data={data} />}

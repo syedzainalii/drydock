@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Anchor, Bell, Check, ChevronLeft, ChevronRight, Compass, Flag, Package, Pencil, Plus, RotateCcw, Sailboat, Trash2, Trophy } from "lucide-react";
 import { fromKey, shift } from "../TaskHabitContext";
 import s from "./Scrum.module.css";
+import SprintPlanner from "./SprintPlanner";
 
 const COLUMNS = [["todo", "To do"], ["doing", "In progress"], ["review", "In review"], ["done", "Done"]];
 const POINTS = [1, 2, 3, 5, 8, 13];
@@ -59,7 +60,7 @@ export default function ScrumRegatta({ task, data }) {
         ))}
       </nav>
 
-      {stage === "dock" && <Dock {...shared} />}
+      {stage === "dock" && <SprintPlanner {...shared} />}
       {stage === "race" && <Race {...shared} />}
       {stage === "port" && <Port {...shared} />}
       {stage === "compass" && <Retro {...shared} />}
@@ -284,10 +285,7 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
           <span data-late={left < 0}>{left < 0 ? `${-left} days over` : left === 0 ? "Last day" : `${left} days left`}</span>
         </div>
         <p className={s.goal}>{sprint.goal}</p>
-        <div className={s.lane} role="img" aria-label={`${percent}% of points done`}>
-          <span style={{ left: `calc(${percent}% - ${percent * 0.54}px)` }}>⛵{blocked.length > 0 && <em>⚓</em>}</span>
-          <Flag size={20} />
-        </div>
+        <div className={s.progress} role="img" aria-label={`${percent}% of points done`}><i style={{ width: `${percent}%` }} /></div>
         <p className={s.muted}>{done} of {total} points done · Product owner: {config.productOwner || task.owner || "not set"} · Scrum master: {config.scrumMaster || "not set"}</p>
         {blocked.map((x) => (
           <p key={x.id} className={s.blocker}><Anchor size={15} /> <b>{x.title}:</b> {x.blocker}</p>
@@ -334,8 +332,10 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
         })}
       </div>
 
-      <Tide sprint={sprint} stories={inSprint} today={data.today} />
-      <Standup sprint={sprint} people={people} today={data.today} save={save} live={live} />
+      <div className={s.split}>
+        <Tide sprint={sprint} stories={inSprint} today={data.today} />
+        <Standup sprint={sprint} people={people} today={data.today} save={save} live={live} />
+      </div>
 
       {live && (
         <>

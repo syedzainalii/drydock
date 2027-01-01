@@ -1,0 +1,61 @@
+.bridge { --storm: #e8663d; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.chart, .card { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 22px; background: var(--glass); }
+.chart header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.chart header div { flex: 1 1 260px; min-width: 0; }
+.chart small { color: var(--muted); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.chart h2 { margin: 2px 0 0; font-family: var(--font-ovo), Ovo, serif; font-size: 1.35rem; font-weight: 400; overflow-wrap: anywhere; }
+.chart header p { padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; font-weight: 600; }
+.chart header p[data-late="true"] { border-color: var(--storm); background: var(--storm); color: #2a0b02; }
+.scroll { overflow-x: auto; margin: 12px 0 8px; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--water) 12%, transparent); }
+.scroll svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.scroll text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
+.grid { fill: none; stroke: var(--line); stroke-width: 1; }
+.depth ellipse { fill: color-mix(in srgb, var(--water) 9%, transparent); stroke: color-mix(in srgb, var(--water) 45%, transparent); }
+.rose circle { fill: none; stroke: var(--line); }
+.rose path { fill: var(--muted); opacity: 0.45; }
+.course { fill: none; stroke: var(--muted); stroke-width: 2; stroke-dasharray: 8 7; }
+.sailed { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.start rect { fill: var(--gold); }
+.mark { cursor: pointer; }
+.mark circle { fill: var(--sheet); stroke: var(--muted); stroke-width: 2; }
+.scroll .mark text { fill: var(--ink); font-weight: 600; }
+.scroll .mark .name { font-weight: 400; font-size: 12px; }
+.mark[data-state="passed"] circle { fill: var(--gold); stroke: var(--gold); }
+.scroll .mark[data-state="passed"] text:not(.name) { fill: #231600; }
+.mark[data-state="now"] circle { stroke: var(--accent); stroke-width: 4; }
+.mark[data-picked="true"] circle, .mark:focus-visible circle { stroke: var(--ink); stroke-width: 4; }
+.expected circle { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
+.scroll .expected text { font-size: 11px; }
+.reef { cursor: pointer; }
+.reef circle { fill: var(--sheet); stroke: var(--gold); stroke-width: 1.5; }
+.reef path { stroke: var(--gold); stroke-width: 2.5; }
+.reef[data-high="true"] circle { stroke: var(--storm); }
+.reef[data-high="true"] path { stroke: var(--storm); }
+.you circle { fill: var(--accent); stroke: #fff; stroke-width: 3; }
+.you .ping { fill: none; stroke: var(--accent); stroke-width: 2; animation: ping 2.2s ease-out infinite; }
+.scroll .end { fill: var(--ink); font-weight: 600; }
+.key { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.75rem; }
+.key li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 50%; background: var(--accent); }
+.key li[data-key="expected"]::before { background: none; border: 2px dashed var(--ink); }
+.key li[data-key="reef"]::before { background: var(--gold); }
+.picked { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--sheet); }
+.picked i { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--accent); font-style: normal; font-weight: 700; }
+.picked div { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.picked span, .muted { color: var(--muted); font-size: 0.82rem; }
+.bridge .picked button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.card h3 { margin: 0; font-size: 0.95rem; font-weight: 600; }
+.card p { overflow-wrap: anywhere; }
+.meter { display: grid; grid-template-columns: 1fr auto; gap: 4px; font-size: 0.82rem; }
+.meter > div { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: 99px; background: var(--line); }
+.meter i { display: block; height: 100%; background: var(--water); }
+.meter[data-over="true"] i { background: var(--storm); }
+.card dl { display: grid; gap: 6px; margin: 4px 0 0; font-size: 0.85rem; }
+.card dl div { display: flex; justify-content: space-between; gap: 10px; }
+.card dt { color: var(--muted); }
+.card dd { margin: 0; font-weight: 600; text-align: right; }
+.bridge .order { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; text-align: left; }
+@media (min-width: 960px) { .bridge { grid-template-columns: minmax(0, 1fr) 340px; } }
+@keyframes ping { to { transform: scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .you .ping { animation: none; } }
