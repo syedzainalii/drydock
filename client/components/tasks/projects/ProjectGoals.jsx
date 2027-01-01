@@ -7,6 +7,7 @@ import { Header, markOpened } from "../../shared";
 import { fromKey } from "../../TaskHabitContext";
 import { techniques } from "../techniques";
 import s from "./ProjectGoals.module.css";
+import { previewStyle } from "../previewColors";
 
 const methods = techniques.project;
 const ProjectForm = dynamic(() => import("./ProjectForm"), { ssr: false });
@@ -98,7 +99,7 @@ function Preview({ project }) {
   const { task, done, percent, left, expected, tone, state, reasons } = project;
   const crew = [...new Set([...people(task.owner), ...people(task.team)])];
   return (
-    <article className={s.preview} data-tone={tone} key={task.id}>
+    <article className={s.preview} data-tone={tone} key={task.id} style={previewStyle(task.technique, task.projectType ?? task.category)}>
       <header>
         <div className={s.ring} style={{ "--p": percent }} role="img" aria-label={`${percent}% complete`}><b>{percent}%</b></div>
         <div>

@@ -39,7 +39,7 @@
 .row u { display: block; height: 100%; border-radius: 9px; background: var(--tone); }
 .row em { flex: none; font-size: 0.85rem; font-style: normal; font-weight: 700; }
 
-.preview { display: grid; gap: 16px; min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 32px; background: linear-gradient(160deg, color-mix(in srgb, var(--tone) 20%, transparent), transparent 45%), var(--glass); animation: arrive 0.35s ease-out; }
+.preview { display: grid; gap: 16px; min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: 32px; background: linear-gradient(160deg, color-mix(in srgb, var(--method) 34%, transparent), color-mix(in srgb, var(--category) 22%, transparent) 45%, transparent 75%), var(--glass); animation: arrive 0.35s ease-out; }
 .preview header { display: flex; align-items: center; gap: 18px; margin: 0; }
 .preview header > div:last-child { display: grid; gap: 4px; justify-items: start; min-width: 0; }
 .preview header small { color: var(--muted); font-size: 0.75rem; }

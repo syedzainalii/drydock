@@ -6,6 +6,7 @@ import { Header, markOpened } from "../../shared";
 import { fromKey } from "../../TaskHabitContext";
 import { techniques } from "../techniques";
 import s from "../projects/ProjectGoals.module.css";
+import { previewStyle } from "../previewColors";
 
 const methods = techniques.personal;
 const days = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
@@ -50,7 +51,7 @@ function useWide() {
 function Preview({ item }) {
   const { task, done, total, percent, left, tone, state, reasons } = item;
   return (
-    <article className={s.preview} data-tone={tone} key={task.id}>
+    <article className={s.preview} data-tone={tone} key={task.id} style={previewStyle(task.technique, task.category)}>
       <header><div className={s.ring} style={{ "--p": percent }} role="img" aria-label={`${percent}% complete`}><b>{percent}%</b></div><div><small>{methods.find((x) => x.id === task.technique)?.name ?? "Personal"} · {task.category}</small><h2>{task.title}</h2><em>{state}</em></div></header>
       <p className={s.outcome}>{task.notes || task.acceptance || "No notes added yet."}</p>
       <dl><div><dt>Steps done</dt><dd>{done}/{total}</dd></div><div><dt>{left !== null && left < 0 ? "Days over" : "Days left"}</dt><dd>{left === null ? "–" : Math.abs(left)}</dd></div><div><dt>Category</dt><dd>{task.category || "–"}</dd></div></dl>
