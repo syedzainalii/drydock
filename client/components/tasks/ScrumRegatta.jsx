@@ -5,6 +5,7 @@ import { Anchor, Bell, Check, ChevronLeft, ChevronRight, ClipboardList, Compass,
 import { fromKey, shift } from "../TaskHabitContext";
 import s from "./Scrum.module.css";
 import SprintPlanner from "./SprintPlanner";
+import SprintHeader from "./SprintHeader";
 import { priorityOf } from "./objectiveUtils";
 import Modal from "../common/Modal";
 import ObjectiveModal from "./ObjectiveModal";
@@ -142,30 +143,9 @@ export default function ScrumRegatta({ task, data }) {
 
   return (
     <div className={s.scrum}>
-      <div className={s.topRow}>
-      <div className={s.planTabs}>
-        {plans.map((p) => <button key={p.id} type="button" aria-pressed={p.id === selectedPlan.id} onClick={() => setSelectedPlanId(p.id)}>{p.name}</button>)}
-        <button type="button" className={s.addPlan} onClick={addPlan}>+ Plan</button>
-        <button type="button" className={s.editPlan} onClick={() => setEditPlanPopup(true)}>Edit</button>
-      </div>
-      <div className={s.definitionCard}><b>Definition of done</b><p>{config.definitionOfDone || "No definition of done yet."}</p></div>
-      </div>
-      <div className={s.goalLine}><b>Sprint goal</b><span>{sprint.goal || "No sprint goal yet."}</span></div>
-      <nav className={s.course} aria-label="Sprint stages">
-        {currentStages.map(([id, label, Icon, explanation], i) => (
-          <button key={id} type="button" aria-current={stage === id} data-passed={i < reached} onClick={() => setView(id)}>
-            <i><Icon size={18} /></i>
-            {label}
-            <small>{explanation}</small>
-          </button>
-        ))}
-      </nav>
-      <div className={s.stageTools}>
-        {(sprint.phase === "planning" || sprint.phase === "active") && <button type="button" onClick={() => setEditSprintPopup(true)}>Edit sprint</button>}
-        <button type="button" onClick={() => setStagePopup(true)}>Edit stages</button>
-        {stage !== "dock" && <button type="button" onClick={goBack}>Go back to previous stage</button>}
-      </div>
-      <div className={s.definitionCard}><b>Definition of done</b><p>{config.definitionOfDone || "No definition of done yet."}</p></div>
+      <SprintHeader plans={plans} selectedPlan={selectedPlan} onSelect={setSelectedPlanId} onAdd={addPlan} onEditPlan={() => setEditPlanPopup(true)}
+        onEditSprint={() => setEditSprintPopup(true)} onEditStages={() => setStagePopup(true)} onGoal={() => setGoalPopup(true)} onStage={setView} onBack={goBack}
+        sprint={sprint} inSprint={inSprint} stages={currentStages} stage={stage} reached={reached} today={data.today} />
       {preview && <p className={s.preview}>Preview: this stage has not been reached yet. It is read-only.</p>}
       <div className={preview ? s.previewStage : ""}>
         {stages.find((x) => x.id === stage)?.type === "plan" && <SprintPlanner {...shared} onGoal={() => setGoalPopup(true)} selectedStageId={stage} />}
@@ -653,13 +633,12 @@ function Port({ sprint, inSprint, move, goTo, config, isLast, onFinish }) {
         <h2>{done} of {sprint.committed} {sprint.committedObjectives ? "objectives" : "points"} delivered</h2>
         <p className={s.muted}>Show the work, then mark what was accepted. The rest returns to the backlog.</p>
       </section>
-      <section className={s.panel}><h3>Definition of done</h3><p>{config.definitionOfDone || "No definition of done yet."}</p></section>
+
       <ul className={s.list}>
         {inSprint.map((x) => (
           <li key={x.id} className={s.story} data-accepted={x.done}>
             <span className={s.priority} data-priority={priorityOf(x.priority)}>{priorityOf(x.priority)}</span>
-            <div><b>{x.title}</b><small>{x.acceptance ? `Accept when: ${x.acceptance}` : "No acceptance criteria"}</small><small>Definition: {config.definitionOfDone || "Not set"}</small></div>
-            <div className={s.storyActions}>
+            <div><b>{x.title}</b><small>{x.acceptance ? `Accept when: ${x.acceptance}` : "No acceptance criteria"}</small>
               <button type="button" aria-pressed={x.done} disabled={!open} onClick={() => move(x.id, x.done ? "review" : "done")}>
                 {x.done ? <><Check size={15} /> Accepted</> : "Accept"}
               </button>
