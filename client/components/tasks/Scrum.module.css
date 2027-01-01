@@ -94,6 +94,8 @@
 .update small { color: var(--muted); }
 .update [data-bad="true"] { color: var(--storm); }
 .update > button { grid-column: 2; grid-row: 1; }
+.checkinFields { display:grid; gap:12px; }
+.checkinFields label { display:grid; gap:12px; }
 
 /* Review, retrospective, history */
 .score { justify-items: center; text-align: center; }
@@ -115,10 +117,20 @@
 .guide h2 { margin: 0; }
 .guide p { margin: 0; color: var(--muted); }
 .guide > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; }
+.guide > button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; padding:8px; border:0; border-radius:12px; background:transparent; text-align:left; }
 .guide > div[data-next="true"] { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .guide > div[data-done="true"] { color: var(--muted); text-decoration: line-through; }
+.guide > button[data-done="true"] { color:var(--muted); }
 .guide > div > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--line); font-weight: 700; }
 .guide small { color: var(--muted); }
+.sprintBrief { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.sprintBrief>div { display:grid; gap:6px; }
+.sprintBrief p { margin:0; white-space:pre-wrap; }
+.stageTools { display:flex; flex-wrap:wrap; gap:8px; }
+.previewStage { pointer-events:none; opacity:.72; }
+.preview { padding:10px 12px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); }
+.editSprint,.stageNames { display:grid; gap:12px; }
+.editSprint label,.stageNames label { display:grid; gap:5px; }
 .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
 .gauge { position: relative; display: flex; gap: 2px; height: 34px; margin-top: 6px; border-radius: 10px; background: var(--line); }
 .gauge i { display: grid; place-items: center; min-width: 0; overflow: hidden; border-radius: 6px; background: var(--water); color: #06202a; font-size: 0.75rem; font-style: normal; font-weight: 700; transition: width 0.4s; }

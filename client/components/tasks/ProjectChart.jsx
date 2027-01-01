@@ -5,6 +5,7 @@ import { fromKey, shift } from "../TaskHabitContext";
 import { generatedRaci } from "./projectUtils";
 import { priorityOf } from "./objectiveUtils";
 import ObjectiveModal from "./ObjectiveModal";
+import Modal from "../common/Modal";
 import s from "./ProjectChart.module.css";
 
 const days = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
@@ -12,6 +13,16 @@ const nice = (key) => (key ? fromKey(key).toLocaleDateString("en-GB", { day: "nu
 const amount = (v) => Number(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
 const clamp = (n) => Math.max(0, Math.min(1, n));
 const shortName = (title) => title.length > 18 ? `${title.slice(0, 17)}…` : title;
+const wrapTitle = (title) => {
+  const words = title.split(/\s+/);
+  const lines = ["", ""];
+  words.forEach((word) => {
+    const line = lines[0].length + word.length + 1 <= 22 ? 0 : lines[1].length + word.length + 1 <= 22 ? 1 : -1;
+    if (line >= 0) lines[line] += `${lines[line] ? " " : ""}${word}`;
+  });
+  if (lines[1].length) lines[1] = `${lines[1].slice(0, 20)}…`;
+  return lines;
+};
 
 function objectiveGraph(subtasks) {
   const ids = new Set(subtasks.map((x) => x.id));
@@ -53,10 +64,14 @@ function objectiveGraph(subtasks) {
 export default function ProjectChart({ task, data, go }) {
   const [selectedId, setSelectedId] = useState(task.subtasks[0]?.id ?? "");
   const [popup, setPopup] = useState(null);
+  const [goalPopup, setGoalPopup] = useState(false);
+  const [donePopup, setDonePopup] = useState(false);
   const objectives = task.subtasks;
   const graph = useMemo(() => objectiveGraph(objectives), [objectives]);
   const selected = objectives.find((x) => x.id === selectedId) ?? objectives[0] ?? null;
   const selectedIndex = selected ? objectives.findIndex((x) => x.id === selected.id) : -1;
+  const sprintGoal = task.scrum?.goal ?? task.methodConfig?.sprintGoal ?? "";
+  const definitionOfDone = task.methodConfig?.definitionOfDone ?? "";
 
   const total = objectives.length;
   const finished = objectives.filter((x) => x.done).length;
@@ -94,11 +109,13 @@ export default function ProjectChart({ task, data, go }) {
   });
   const layerCount = Math.max(1, layers.size);
   const maxRows = Math.max(1, ...[...layers.values()].map((x) => x.length));
-  const width = Math.max(1000, layerCount * 230 + 180, graph.unlinked.length ? graph.unlinked.length * 180 + 100 : 0);
-  const height = Math.max(430, maxRows * 115 + 150 + (graph.unlinked.length ? 120 : 0));
+  const unlinkedCols = Math.max(1, Math.min(5, Math.ceil(Math.sqrt(graph.unlinked.length || 1))));
+  const unlinkedRows = Math.ceil(graph.unlinked.length / unlinkedCols);
+  const width = Math.max(1000, layerCount * 230 + 180, unlinkedCols * 215 + 80);
+  const height = Math.max(430, maxRows * 115 + 150 + (graph.unlinked.length ? unlinkedRows * 95 + 90 : 0));
   const nodeX = (layer) => 130 + layer * 230;
   const nodeY = (layer, row) => 95 + row * 115;
-  const notConnectedY = height - 70;
+  const notConnectedY = height - unlinkedRows * 95 - 40;
   const riskByObjective = new Map();
   risks.forEach((r) => {
     if (r.itemId && graph.ids.has(r.itemId)) riskByObjective.set(r.itemId, [...(riskByObjective.get(r.itemId) ?? []), r]);
@@ -106,6 +123,10 @@ export default function ProjectChart({ task, data, go }) {
 
   return (
     <>
+      <section className={`${s.card} ${s.sprintBrief}`}>
+        <div><h3>Sprint goal</h3><p>{sprintGoal || "No sprint goal yet."}</p><button type="button" onClick={() => setGoalPopup(true)}>Edit sprint goal</button></div>
+        <div><h3>Definition of done</h3><p>{definitionOfDone || "No definition of done yet."}</p><button type="button" onClick={() => setDonePopup(true)}>Edit definition</button></div>
+      </section>
       <div className={s.bridge}>
         <section className={s.chart}>
           <header>
@@ -129,7 +150,7 @@ export default function ProjectChart({ task, data, go }) {
                   const fromLayer = graph.depth.get(from) ?? 0;
                   const fromRow = (layers.get(fromLayer) ?? []).findIndex((o) => o.id === from);
                   const [fx, fy] = [nodeX(fromLayer), nodeY(fromLayer, fromRow)];
-                  return <line key={`${from}-${x.id}`} className={s.arrow} x1={fx + 48} y1={fy} x2={cx - 48} y2={cy} markerEnd="url(#objective-arrow)" />;
+                  return <line key={`${from}-${x.id}`} className={s.arrow} x1={fx + 95} y1={fy} x2={cx - 95} y2={cy} markerEnd="url(#objective-arrow)" />;
                 });
               }))}
               {[...layers.entries()].flatMap(([layer, items]) => items.map((x, row) => {
@@ -142,11 +163,13 @@ export default function ProjectChart({ task, data, go }) {
                     transform={`translate(${cx} ${cy})`} role="button" tabIndex={0}
                     aria-label={`${selectedIndex + 1 ? "" : ""}${x.title}, ${priority} priority, ${x.done ? "done" : "not done"}, blocks ${blocks}`}
                     onClick={() => setSelectedId(x.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelectedId(x.id))}>
-                    <circle r={blocks > 0 ? 43 : 36} />
-                    <text className={s.number} y="-5">{objectives.findIndex((o) => o.id === x.id) + 1}</text>
-                    <text className={s.name} y="14">{shortName(x.title)}</text>
-                    {blocks > 0 && <text className={s.blocks} y="59">Blocks {blocks}</text>}
-                    {risk && <g className={s.riskMarker} transform="translate(34 -30)" role="button" aria-label={`Risk: ${risk.text}`} onClick={(e) => { e.stopPropagation(); go("risks"); }}><circle r="12" /><text y="4">!</text></g>}
+                    <title>{x.title}</title>
+                    <rect className={s.cardRect} x="-95" y="-35" width="190" height="70" rx="14" />
+                    <rect className={s.badge} x="-80" y="-22" width="28" height="28" rx="8" />
+                    <text className={s.number} x="-66" y="-3">{objectives.findIndex((o) => o.id === x.id) + 1}</text>
+                    {wrapTitle(x.title).map((line, i) => <text key={i} className={s.name} x="-42" y={i ? 14 : 0}>{line}</text>)}
+                    {blocks > 0 && <text className={s.blocks} x="-42" y="25">Blocks {blocks}</text>}
+                    {risk && <g className={s.riskMarker} transform="translate(78 -23)" role="button" aria-label={`Risk: ${risk.text}`} onClick={(e) => { e.stopPropagation(); go("risks"); }}><circle r="12" /><text y="4">!</text></g>}
                   </g>
                 );
               }))}
@@ -154,13 +177,14 @@ export default function ProjectChart({ task, data, go }) {
                 <g className={s.notConnected}>
                   <text x="25" y={notConnectedY - 58}>Not connected</text>
                   {graph.unlinked.map((x, i) => {
-                    const cx = 95 + i * 180;
+                    const cx = 105 + (i % unlinkedCols) * 215;
+                    const cy = notConnectedY + Math.floor(i / unlinkedCols) * 95;
                     const priority = priorityOf(x.priority);
                     return <g key={x.id} className={s.objectiveNode} data-done={x.done} data-priority={priority} data-picked={selected?.id === x.id}
-                      transform={`translate(${cx} ${notConnectedY})`} role="button" tabIndex={0}
+                      transform={`translate(${cx} ${cy})`} role="button" tabIndex={0}
                       aria-label={`${x.title}, ${priority} priority, ${x.done ? "done" : "not done"}`}
                       onClick={() => setSelectedId(x.id)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setSelectedId(x.id)}>
-                      <circle r="36" /><text className={s.number} y="-5">{objectives.findIndex((o) => o.id === x.id) + 1}</text><text className={s.name} y="14">{shortName(x.title)}</text>
+                      <title>{x.title}</title><rect className={s.cardRect} x="-95" y="-35" width="190" height="70" rx="14" /><rect className={s.badge} x="-80" y="-22" width="28" height="28" rx="8" /><text className={s.number} x="-66" y="-3">{objectives.findIndex((o) => o.id === x.id) + 1}</text>{wrapTitle(x.title).map((line, j) => <text key={j} className={s.name} x="-42" y={j ? 14 : 0}>{line}</text>)}
                     </g>;
                   })}
                 </g>
@@ -194,6 +218,14 @@ export default function ProjectChart({ task, data, go }) {
         </aside>
       </div>
       {popup && <ObjectiveModal task={task} data={data} objective={popup} onClose={() => setPopup(null)} />}
+      {goalPopup && <Modal title="Edit sprint goal" onClose={() => setGoalPopup(false)} footer={<><button type="button" onClick={() => setGoalPopup(false)}>Cancel</button><button type="button" onClick={() => {
+        data.updateProject(task.id, { scrum: { ...task.scrum, goal: document.querySelector('[aria-label="Overview sprint goal"]').value } });
+        setGoalPopup(false);
+      }}>Save</button></>}><label>Sprint goal<textarea aria-label="Overview sprint goal" rows={3} defaultValue={sprintGoal} /></label></Modal>}
+      {donePopup && <Modal title="Edit definition of done" onClose={() => setDonePopup(false)} footer={<><button type="button" onClick={() => setDonePopup(false)}>Cancel</button><button type="button" onClick={() => {
+        data.updateProject(task.id, { methodConfig: { ...task.methodConfig, definitionOfDone: document.querySelector('[aria-label="Overview definition of done"]').value } });
+        setDonePopup(false);
+      }}>Save</button></>}><label>Definition of done<textarea aria-label="Overview definition of done" rows={4} defaultValue={definitionOfDone} /></label></Modal>}
     </>
   );
 }

@@ -225,8 +225,6 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
           <div className={s.setupGrid}>
             <label className={s.full}>Success criteria<textarea rows={3} value={project.successCriteria} onChange={(e) => set("successCriteria", e.target.value)} placeholder="How will we measure success?" /></label>
             <label className={s.full}>Constraints<textarea rows={2} value={project.constraints} onChange={(e) => set("constraints", e.target.value)} placeholder="Deadline, compliance, budget, or resource limits" /></label>
-            <label className={s.full}>Known risks<textarea rows={2} value={project.risks} onChange={(e) => set("risks", e.target.value)} placeholder="Risks, assumptions, and dependencies" /></label>
-            <label className={s.full}>Notes<textarea rows={2} value={project.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Anything else the team should know" /></label>
             {project.method === "waterfall" && <>
               {existingPhaseNames !== null || !isEdit ? (
                 <div className={`${s.full} ${s.phaseEditor}`}>

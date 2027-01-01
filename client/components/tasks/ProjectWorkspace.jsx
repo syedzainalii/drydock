@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Pencil, ShieldAlert, Users } from "lucide-react";
 import { Header, Porthole } from "../shared";
 import { techniques } from "./techniques";
@@ -39,6 +39,30 @@ export default function ProjectWorkspace({ task, data, close }) {
   const config = task.methodConfig ?? {};
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
   const existingPhases = task.waterfall?.phases?.map((x) => x.name) ?? null;
+  useEffect(() => {
+    const change = {};
+    const oldRisks = (task.risks || "").split(/[;,\n]/).map((x) => x.trim()).filter(Boolean);
+    if (oldRisks.length) {
+      const riskList = [...(task.riskList ?? [])];
+      oldRisks.forEach((text) => {
+        if (!riskList.some((r) => r.text === text)) riskList.push({
+          id: Math.random().toString(36).slice(2, 9), text, chance: 2, impact: 2,
+          owner: "", response: "", delayImpact: "", budgetImpact: "", closed: false,
+        });
+      });
+      change.riskList = riskList;
+      change.risks = "";
+    }
+    const note = (task.notes || "").trim();
+    if (note) {
+      const noteList = task.noteList ?? [];
+      if (!noteList.some((x) => x.text === note && x.kind === "Note")) {
+        change.noteList = [{ id: Math.random().toString(36).slice(2, 9), at: data.today, kind: "Note", text: note, pinned: false }, ...noteList];
+      }
+      change.notes = "";
+    }
+    if (Object.keys(change).length) data.updateProject(task.id, change);
+  }, [task.id, task.risks, task.riskList, task.notes, task.noteList, data.today]);
   const saveEdit = (project, phaseEntries) => {
     setSaveError("");
     try {

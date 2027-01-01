@@ -24,12 +24,18 @@
 .reg [data-rating="Medium"] { --rating: var(--medium); }
 .reg [data-rating="Low"] { --rating: var(--low); }
 
-.risk { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-left: 8px solid var(--rating); border-radius: 18px; background: var(--sheet); box-shadow: 0 8px 22px rgb(0 0 0 / 0.18); }
+.riskGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.risk { display:grid; gap:7px; padding:12px; border:1px solid var(--line); border-left:6px solid var(--rating); border-radius:16px; background:var(--sheet); box-shadow:0 6px 16px rgb(0 0 0 / .14); }
 .risk[data-closed="true"] { --rating: var(--line); opacity: 0.65; }
-.risk header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.risk h3 { margin: 0; font-size: 1.1rem; font-weight: 600; overflow-wrap: anywhere; }
+.risk header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.risk h3 { margin:0; font-size:.95rem; font-weight:600; overflow-wrap:anywhere; }
 .badge { flex: none; padding: 3px 12px; border-radius: 99px; background: var(--rating); color: #14163a; font-size: 0.75rem; font-weight: 700; }
-.risk dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.compactRow { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+.compactRow>div { display:grid; gap:2px; min-width:0; }
+.compactRow small,.mitigation small,.objective small { color:var(--muted); font-size:.68rem; }
+.compactRow b { font-size:.78rem; font-weight:600; overflow-wrap:anywhere; }
+.mitigation { display:grid; gap:2px; margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.objective { display:grid; gap:2px; margin:0; }
 .risk dt, .risk p small { color: var(--muted); font-size: 0.72rem; }
 .risk dd { font-weight: 500; overflow-wrap: anywhere; }
 .risk p { display: grid; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -68,4 +74,6 @@
 
 @media (min-width: 800px) {
   .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .riskGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+@media (max-width:799px) { .compactRow { grid-template-columns:repeat(3,minmax(0,1fr)); } }

@@ -72,23 +72,22 @@ export function Risks({ task, data }) {
       )}
 
       <h2>Risk register ({open.length} open)</h2>
+      <div className={s.riskGrid}>
       {shown.map((r) => (
         <article key={r.id} className={s.risk} data-rating={rate(r)} data-closed={r.closed}>
           <header>
             <h3>{r.text}</h3>
             <span className={s.badge}>{r.closed ? "Resolved" : rate(r)}</span>
           </header>
-          {r.itemId && <p><small>Objective</small>{task.subtasks.find((x) => x.id === r.itemId)?.title || "Deleted objective"}</p>}
-          <dl>
-            <div><dt>Likelihood</dt><dd>{LEVELS[r.chance]}</dd></div>
-            <div><dt>Impact</dt><dd>{LEVELS[r.impact]}</dd></div>
-            <div><dt>Risk owner</dt><dd>{r.owner || "Unassigned"}</dd></div>
-          </dl>
-          <div className={s.impactGrid}>
-            <p><small>Potential delay</small>{r.delayImpact || "Not estimated."}</p>
-            <p><small>Potential budget increase</small>{r.budgetImpact || "Not estimated."}</p>
+          {r.itemId && <p className={s.objective}><small>Objective</small>{task.subtasks.find((x) => x.id === r.itemId)?.title || "Deleted objective"}</p>}
+          <div className={s.compactRow}>
+            <div><small>Likelihood</small><b>{LEVELS[r.chance]}</b></div>
+            <div><small>Impact</small><b>{LEVELS[r.impact]}</b></div>
+            {r.owner && <div><small>Owner</small><b>{r.owner}</b></div>}
+            {r.delayImpact && <div><small>Potential delay</small><b>{r.delayImpact}</b></div>}
+            {r.budgetImpact && <div><small>Budget increase</small><b>{r.budgetImpact}</b></div>}
           </div>
-          <p><small>Mitigation plan</small>{r.response || "Not defined yet."}</p>
+          {r.response && <p className={s.mitigation}><small>Mitigation plan</small>{r.response}</p>}
           <div className={s.actions}>
             <button type="button" onClick={() => edit(r)}><Pencil size={15} /> Edit</button>
             <button type="button" onClick={() => save(risks.map((x) => (x.id === r.id ? { ...x, closed: !x.closed } : x)))}>
@@ -97,6 +96,7 @@ export function Risks({ task, data }) {
           </div>
         </article>
       ))}
+      </div>
       {!shown.length && <p className={s.empty}>No risks recorded yet.</p>}
       <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add risk</button>
 

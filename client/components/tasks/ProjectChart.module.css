@@ -12,16 +12,17 @@
 .dateLabel { fill:var(--muted); font-size:12px; font-weight:600; }
 .arrow { stroke:var(--muted); stroke-width:2.2; fill:none; marker-end:url(#objective-arrow); }
 .objectiveNode { cursor:pointer; }
-.objectiveNode circle { fill:var(--sheet); stroke:var(--water); stroke-width:3; }
-.objectiveNode[data-priority="Urgent"] circle { stroke:var(--storm); }
-.objectiveNode[data-priority="High"] circle { stroke:#f2a65a; }
-.objectiveNode[data-priority="Medium"] circle { stroke:var(--gold); }
-.objectiveNode[data-priority="Low"] circle { stroke:var(--muted); }
-.objectiveNode[data-done="true"] circle { fill:var(--gold); stroke:var(--gold); }
-.objectiveNode[data-picked="true"] circle,.objectiveNode:focus-visible circle { stroke:var(--ink); stroke-width:5; }
+.cardRect { fill:var(--sheet); stroke:var(--water); stroke-width:3; }
+.objectiveNode[data-priority="Urgent"] .cardRect { stroke:var(--storm); }
+.objectiveNode[data-priority="High"] .cardRect { stroke:#f2a65a; }
+.objectiveNode[data-priority="Medium"] .cardRect { stroke:var(--gold); }
+.objectiveNode[data-priority="Low"] .cardRect { stroke:var(--muted); }
+.objectiveNode[data-done="true"] .cardRect { fill:var(--gold); stroke:var(--gold); }
+.objectiveNode[data-picked="true"] .cardRect,.objectiveNode:focus-visible .cardRect { stroke:var(--ink); stroke-width:5; }
+.badge { fill:var(--accent); }
 .objectiveNode text { fill:var(--ink); font-size:12px; text-anchor:middle; font-weight:700; }
-.objectiveNode .number { font-size:16px; }
-.objectiveNode .name { font-size:10px; font-weight:500; }
+.objectiveNode .number { fill:var(--on-accent); font-size:12px; }
+.objectiveNode .name { font-size:10px; font-weight:500; text-anchor:start; }
 .objectiveNode .blocks { fill:var(--muted); font-size:10px; font-weight:600; }
 .riskMarker circle { fill:var(--storm); stroke:var(--sheet); stroke-width:2; }
 .riskMarker text { fill:#fff; font-size:12px; font-weight:700; }
@@ -35,6 +36,11 @@
 .card { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
 .card h3 { margin:0; font-size:.95rem; font-weight:600; }
 .card p { overflow-wrap:anywhere; }
+.sprintBrief { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+.sprintBrief>div { display:grid; gap:7px; }
+.sprintBrief h3 { margin:0; }
+.sprintBrief p { margin:0; white-space:pre-wrap; }
+.sprintBrief button { justify-self:start; min-height:36px; border:1px solid var(--line); border-radius:12px; background:var(--glass); }
 .meter { display:grid; grid-template-columns:1fr auto; gap:4px; font-size:.82rem; }
 .meter>div { grid-column:1/-1; height:8px; overflow:hidden; border-radius:99px; background:var(--line); }
 .meter i { display:block; height:100%; background:var(--water); }

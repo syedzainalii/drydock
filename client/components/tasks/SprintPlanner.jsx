@@ -7,7 +7,7 @@ import s from "./Scrum.module.css";
 import ObjectiveModal from "./ObjectiveModal";
 import { priorityOf, sortObjectives } from "./objectiveUtils";
 
-export default function SprintPlanner({ data, task, sprint, stories, inSprint, backlog, velocity, save, change, goTo }) {
+export default function SprintPlanner({ data, task, sprint, stories, inSprint, backlog, velocity, save, change, goTo, onGoal }) {
   const [popup, setPopup] = useState(null);
   const planning = sprint.phase === "planning";
   const capacity = Number(sprint.capacity) || 0;
@@ -59,12 +59,17 @@ export default function SprintPlanner({ data, task, sprint, stories, inSprint, b
           <h2>Plan this sprint</h2>
           <p>A sprint is a short work period, usually 1 to 4 weeks.</p>
           {checklist.map(([text, done, action], i) => (
-            <div key={text} data-done={done} data-next={i === next}>
+            <button key={text} type="button" data-done={done} data-next={i === next} onClick={() => {
+              if (i === 0) setPopup("add");
+              if (i === 1) onGoal?.();
+              if (i === 2) document.querySelector('[data-waiting-list]')?.scrollIntoView({ behavior: "smooth" });
+              if (i === 3) ready ? start() : window.alert(`Start sprint is missing: ${need}.`);
+            }}>
               <span>{done ? "✓" : i + 1}</span><b>{text}</b><small>{action}</small>
-            </div>
+            </button>
           ))}
         </section>
-        <div className={s.column}>
+        <div className={s.column} data-waiting-list>
           <h3>Waiting list ({backlog.length})</h3>
           <button type="button" className={s.solid} onClick={() => setPopup("add")}><Plus size={18} /> Add objective</button>
           <ul className={s.list}>{sortObjectives(backlog).map((x, i) => card(x, i, false))}</ul>
