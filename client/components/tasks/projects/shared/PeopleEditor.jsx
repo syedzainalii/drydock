@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import Modal from "../common/Modal";
+import Modal from "../../../common/Modal";
 import s from "./PeopleEditor.module.css";
 
 const uid = () => `section-${Math.random().toString(36).slice(2, 9)}`;

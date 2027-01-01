@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
-import Modal from "../common/Modal";
-import PeopleEditor from "./PeopleEditor";
-import { ensurePeopleSections, allPeople, savePeopleSections } from "./peopleUtils";
+import Modal from "../../../common/Modal";
+import PeopleEditor from "../shared/PeopleEditor";
+import { ensurePeopleSections, allPeople, savePeopleSections } from "../shared/peopleUtils";
 
 const GROUPS = [
   { key: "owner", label: "Project manager", note: "Leads the project and is answerable for delivery" },

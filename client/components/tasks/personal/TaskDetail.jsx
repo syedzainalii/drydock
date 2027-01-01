@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Anchor, Check, ChevronLeft, Pencil, Plus, Star, Trash2, X } from "lucide-react";
-import { Header, Porthole, Voyage } from "../shared";
+import { Header, Porthole, Voyage } from "../../shared";
 import SubtaskEditor from "./SubtaskEditor";
-import { DEFAULT_QUADRANT, quadrants, techniqueName } from "./techniques";
-import s from "../Daymark.module.css";
+import { DEFAULT_QUADRANT, quadrants, techniqueName } from "../techniques";
+import s from "../../Daymark.module.css";
 
 export default function TaskDetail({ task, data, close }) {
   const { moveTask, toggleTask, setFrog, toggleBig, deleteTask, addSubtask, toggleSubtask, renameTask } = data;

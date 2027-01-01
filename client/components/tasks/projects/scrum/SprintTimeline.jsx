@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { fromKey } from "../TaskHabitContext";
-import { ensurePlans, PLAN1_ID } from "./planUtils";
-import ObjectiveModal from "./ObjectiveModal";
+import { fromKey } from "../../../TaskHabitContext";
+import { ensurePlans, PLAN1_ID } from "../shared/planUtils";
+import ObjectiveModal from "../shared/ObjectiveModal";
 import s from "./SprintTimeline.module.css";
 
 const HUES = ["#d6456b", "#1f9fb5", "#c98a00", "#6b5bd2", "#2f9e62", "#e0702f"];

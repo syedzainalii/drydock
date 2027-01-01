@@ -1,4 +1,4 @@
-import s from "../Daymark.module.css";
+import s from "../../Daymark.module.css";
 
 export default function Constellation({ task }) {
   const stars = task.subtasks.length ? task.subtasks : [task];

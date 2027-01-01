@@ -3,9 +3,9 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { CalendarDays, CirclePlus, Gauge, ShieldAlert, Wrench } from "lucide-react";
-import { Header, markOpened } from "../shared";
-import { techniques } from "./techniques";
-import s from "../Daymark.module.css";
+import { Header, markOpened } from "../../shared";
+import { techniques } from "../techniques";
+import s from "../../Daymark.module.css";
 
 const methods = techniques.maintenance;
 const MaintenanceSetup = dynamic(() => import("./MaintenanceSetup"), { ssr: false });

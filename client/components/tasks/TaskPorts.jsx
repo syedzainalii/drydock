@@ -4,18 +4,18 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useDetail } from "../shared";
 import HistoryPanel from "./HistoryPanel";
-import PersonalTasks from "./PersonalTasks";
-import TaskDetail from "./TaskDetail";
+import PersonalTasks from "./personal/PersonalTasks";
+import TaskDetail from "./personal/TaskDetail";
 import s from "../Daymark.module.css";
 import { FolderKanban, History, User, Wrench } from "lucide-react";
-import SideRail from "./SideRail";
-import r from "./SideRail.module.css";
+import SideRail from "../common/SideRail";
+import r from "../common/SideRail.module.css";
 import { TodoSkeleton } from "../Skeleton";
 
-const MaintenanceTasks = dynamic(() => import("./MaintenanceTasks"), { ssr: false });
-const MaintenanceWorkspace = dynamic(() => import("./MaintenanceWorkspace"), { ssr: false });
-const ProjectGoals = dynamic(() => import("./ProjectGoals"), { ssr: false });
-const ProjectWorkspace = dynamic(() => import("./ProjectWorkspace"), { ssr: false });
+const MaintenanceTasks = dynamic(() => import("./maintenance/MaintenanceTasks"), { ssr: false });
+const MaintenanceWorkspace = dynamic(() => import("./maintenance/MaintenanceWorkspace"), { ssr: false });
+const ProjectGoals = dynamic(() => import("./projects/ProjectGoals"), { ssr: false });
+const ProjectWorkspace = dynamic(() => import("./projects/ProjectWorkspace"), { ssr: false });
 
 const ports = [
   { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
@@ -71,7 +71,7 @@ export default function TaskPorts({ data }) {
   const items = ports.map((p) => ({ ...p, count: data.tasks.filter((t) => t.space === p.id && !t.done).length }));
 
   return (
-    <div className={r.layout} data-wide>
+      <div className={`${r.layout} ${r.harbours}`} data-wide>
       <SideRail label="Harbours" items={items} current={space} onPick={choose} footer={{ name: "History", icon: History, onClick: () => setHistory(true) }} />
       <div className={r.content}>
         {current ? <current.Screen key={current.id} data={data} /> : (

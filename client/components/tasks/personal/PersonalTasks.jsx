@@ -4,7 +4,7 @@ import Constellation from "./Constellation";
 import EisenhowerBoard from "./EisenhowerBoard";
 import FrogPond from "./FrogPond";
 import TaskSpace from "./TaskSpace";
-import s from "../Daymark.module.css";
+import s from "../../Daymark.module.css";
 import IvyBoard from "./IvyBoard";
 
 export default function PersonalTasks({ data }) {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
-import Modal from "../common/Modal";
+import Modal from "../../../common/Modal";
 import s from "./GoalModal.module.css";
 
 const uid = () => `goal-${Math.random().toString(36).slice(2, 9)}`;

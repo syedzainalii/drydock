@@ -2,21 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Pencil, ShieldAlert, Users } from "lucide-react";
-import { Header, Porthole } from "../shared";
-import { techniques } from "./techniques";
-import WaterfallPassage from "./WaterfallPassage";
-import ScrumRegatta from "./ScrumRegatta";
-import { Notes, Plan, Timeline } from "./ProjectTabs";
-import ProjectChart from "./ProjectChart";
-import SprintTimeline from "./SprintTimeline";
-import { Raci, Team } from "./TeamRaci";
-import { Risks } from "./RiskRegister";
+import { Header, Porthole } from "../../shared";
+import { techniques } from "../techniques";
+import WaterfallPassage from "./waterfall/WaterfallPassage";
+import ScrumRegatta from "./scrum/ScrumRegatta";
+import { Notes, Plan, Timeline } from "./sections/ProjectTabs";
+import ProjectChart from "./overview/ProjectChart";
+import SprintTimeline from "./scrum/SprintTimeline";
+import { Raci, Team } from "./sections/TeamRaci";
+import { Risks } from "./sections/RiskRegister";
 import dynamic from "next/dynamic";
-import { normalizeProject } from "./projectUtils";
-import { ensurePeopleSections, syncLegacyPeople } from "./peopleUtils";
-import s from "../Daymark.module.css";
-import SideRail from "./SideRail";
-import r from "./SideRail.module.css";
+import { normalizeProject } from "./shared/projectUtils";
+import { ensurePeopleSections, syncLegacyPeople } from "./shared/peopleUtils";
+import s from "../../Daymark.module.css";
+import SideRail from "../../common/SideRail";
+import r from "../../common/SideRail.module.css";
 
 const ProjectForm = dynamic(() => import("./ProjectForm"), { ssr: false });
 

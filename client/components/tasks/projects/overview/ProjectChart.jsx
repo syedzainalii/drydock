@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Expand, Minus, Pencil, Plus, Scan, X } from "lucide-react";
-import { fromKey, shift } from "../TaskHabitContext";
-import { generatedRaci } from "./projectUtils";
-import { priorityOf } from "./objectiveUtils";
-import { ensurePlans, PLAN1_ID } from "./planUtils";
-import ObjectiveModal from "./ObjectiveModal";
+import { fromKey, shift } from "../../../TaskHabitContext";
+import { generatedRaci } from "../shared/projectUtils";
+import { priorityOf } from "../shared/objectiveUtils";
+import { ensurePlans, PLAN1_ID } from "../shared/planUtils";
+import ObjectiveModal from "../shared/ObjectiveModal";
 import s from "./ProjectChart.module.css";
 
 const W = 210;

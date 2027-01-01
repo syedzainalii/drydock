@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { Check, Plus, Timer } from "lucide-react";
-import { markOpened } from "../shared";
-import s from "../Daymark.module.css";
+import { markOpened } from "../../shared";
+import s from "../../Daymark.module.css";
 
 function Frog({ eaten }) {
   return (

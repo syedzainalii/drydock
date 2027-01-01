@@ -2,16 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Anchor, Bell, Check, ChevronLeft, ChevronRight, ClipboardList, Compass, Flag, Package, Pencil, Plus, RotateCcw, Sailboat, Trash2, Trophy } from "lucide-react";
-import { fromKey, shift } from "../TaskHabitContext";
+import { fromKey, shift } from "../../../TaskHabitContext";
 import s from "./Scrum.module.css";
 import SprintPlanner from "./SprintPlanner";
 import SprintHeader from "./SprintHeader";
-import { priorityOf } from "./objectiveUtils";
-import Modal from "../common/Modal";
+import { priorityOf } from "../shared/objectiveUtils";
+import Modal from "../../../common/Modal";
 import GoalModal from "./GoalModal";
-import { allPeople } from "./peopleUtils";
-import ObjectiveModal from "./ObjectiveModal";
-import { ensurePlans, newPlan, PLAN1_ID, defaultStageList } from "./planUtils";
+import { allPeople } from "../shared/peopleUtils";
+import ObjectiveModal from "../shared/ObjectiveModal";
+import { ensurePlans, newPlan, PLAN1_ID, defaultStageList } from "../shared/planUtils";
 
 const COLUMNS = [["todo", "To do"], ["doing", "In progress"], ["review", "In review"], ["done", "Done"]];
 const POINTS = [1, 2, 3, 5, 8, 13];

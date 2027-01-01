@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Plus, RotateCcw, ShipWheel, Trash2, X } from "lucide-react";
-import { fromKey, shift } from "../TaskHabitContext";
+import { fromKey, shift } from "../../../TaskHabitContext";
 import s from "./WaterfallPassage.module.css";
 
 const DEFAULT_CHECKS = {

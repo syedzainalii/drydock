@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, GripVertical, Plus, X } from "lucide-react";
-import { markOpened } from "../shared";
-import { shift } from "../TaskHabitContext";
-import { IVY_LIMIT, ivyLists } from "./techniques";
-import s from "../Daymark.module.css";
+import { markOpened } from "../../shared";
+import { shift } from "../../TaskHabitContext";
+import { IVY_LIMIT, ivyLists } from "../techniques";
+import s from "../../Daymark.module.css";
 
 const reorder = (list, from, to) => {
   const next = [...list];

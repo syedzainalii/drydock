@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Plus, X } from "lucide-react";
-import { Header, markOpened } from "../shared";
-import { DEFAULT_QUADRANT, IVY_LIMIT, ivyLists, quadrants, techniqueName, techniques } from "./techniques";
-import { shift } from "../TaskHabitContext";
+import { Header, markOpened } from "../../shared";
+import { DEFAULT_QUADRANT, IVY_LIMIT, ivyLists, quadrants, techniqueName, techniques } from "../techniques";
+import { shift } from "../../TaskHabitContext";
 import MethodGuide from "./MethodGuide";
-import TimePicker from "../TimePicker";
-import s from "../Daymark.module.css";
+import TimePicker from "../../TimePicker";
+import s from "../../Daymark.module.css";
 
 
 // The parts every category shares: technique picker, add form, tags and list.

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { techniques } from "./techniques";
-import s from "../Daymark.module.css";
+import { techniques } from "../techniques";
+import s from "../../Daymark.module.css";
 
 const methods = techniques.maintenance;
 const assetTypes = ["Equipment", "Facility", "Vehicle", "IT / Software", "Home", "Other"];

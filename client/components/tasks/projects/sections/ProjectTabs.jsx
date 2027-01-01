@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
-import { fromKey } from "../TaskHabitContext";
-import { generatedRaci } from "./projectUtils";
+import { fromKey } from "../../../TaskHabitContext";
+import { generatedRaci } from "../shared/projectUtils";
 import s from "./ProjectTabs.module.css";
-import Modal from "../common/Modal";
-import ObjectiveModal from "./ObjectiveModal";
-import { choiceOptions, addCustomChoice } from "./choiceUtils";
-import { allPeople } from "./peopleUtils";
+import Modal from "../../../common/Modal";
+import ObjectiveModal from "../shared/ObjectiveModal";
+import { choiceOptions, addCustomChoice } from "../shared/choiceUtils";
+import { allPeople } from "../shared/peopleUtils";
 
 const names = (text) => (text || "").split(",").map((x) => x.trim()).filter(Boolean);
 const uid = () => Math.random().toString(36).slice(2, 9);

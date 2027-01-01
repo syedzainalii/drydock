@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Check, Plus } from "lucide-react";
-import { markOpened } from "../shared";
-import { DEFAULT_QUADRANT, quadrants } from "./techniques";
-import s from "../Daymark.module.css";
+import { markOpened } from "../../shared";
+import { DEFAULT_QUADRANT, quadrants } from "../techniques";
+import s from "../../Daymark.module.css";
 import FrogPond from "./FrogPond";
 
 const shortDate = (key) => {

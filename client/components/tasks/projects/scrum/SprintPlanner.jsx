@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { ArrowRight, ArrowUp, Check, Minus, Pencil, Play, Plus, X } from "lucide-react";
-import { shift } from "../TaskHabitContext";
-import ObjectiveModal from "./ObjectiveModal";
-import { priorityOf, sortObjectives } from "./objectiveUtils";
+import { shift } from "../../../TaskHabitContext";
+import ObjectiveModal from "../shared/ObjectiveModal";
+import { priorityOf, sortObjectives } from "../shared/objectiveUtils";
 import s from "./Sprint.module.css";
 
 const initials = (name) => (name ? name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() : "?");

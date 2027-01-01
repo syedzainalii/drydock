@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { AlertTriangle, ArrowRight, CirclePlus, Sailboat, Search } from "lucide-react";
+import { ArrowRight, Check, CirclePlus, Search } from "lucide-react";
 import { Header, markOpened } from "../shared";
 import { fromKey } from "../TaskHabitContext";
 import { techniques } from "./techniques";
@@ -16,7 +16,20 @@ const methodName = (id) => methods.find((x) => x.id === id)?.name ?? "Project";
 const people = (text) => String(text || "").split(/[,;\n]/).map((x) => x.trim()).filter(Boolean);
 const initials = (name) => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
-// Everything a card needs to know about one project.
+// A tiny drawing of how each method moves.
+const glyphs = {
+  all: "M8 12h.01M20 8h.01M32 12h.01M14 22h.01M26 22h.01",
+  waterfall: "M5 7h10v8h10v8h11",
+  scrum: "M29 11a11 11 0 1 0 2 9M30 5v7h-7",
+  apf: "M20 16a3 3 0 1 1 4-3 7 7 0 1 1-10-1 11 11 0 1 1 3 15",
+  cpm: "M7 22 18 9l9 13 7-10M7 22h.01M18 9h.01M27 22h.01M34 12h.01",
+  kanban: "M8 6v20M20 6v13M32 6v8",
+};
+const Glyph = ({ id }) => (
+  <svg viewBox="0 0 40 32" aria-hidden="true"><path d={glyphs[id] ?? glyphs.all} /></svg>
+);
+
+// Everything the page needs to know about one project.
 function read(task, today) {
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round((done / task.subtasks.length) * 100) : 0;
@@ -34,8 +47,7 @@ function read(task, today) {
     !task.owner && "No owner",
     !task.subtasks.length && "No objectives yet",
   ].filter(Boolean);
-  const next = task.subtasks.find((x) => !x.done)?.title;
-  return { task, done, percent, left, expected, tone, state, reasons, next, finished };
+  return { task, done, percent, left, expected, tone, state, reasons };
 }
 
 const sorts = {
@@ -44,19 +56,106 @@ const sorts = {
   progress: ["Most progress", (a, b) => b.percent - a.percent],
 };
 
+// The project's work, drawn the way its method runs.
+function Shape({ task }) {
+  const items = task.subtasks;
+  if (!items.length) return <p className={s.muted}>No objectives yet. Open the project to add the first.</p>;
+
+  if (task.technique === "scrum" || task.technique === "kanban") {
+    const columns = [
+      ["To do", items.filter((x) => !x.done && x.status !== "doing" && x.status !== "review")],
+      ["Doing", items.filter((x) => !x.done && (x.status === "doing" || x.status === "review"))],
+      ["Done", items.filter((x) => x.done)],
+    ];
+    return (
+      <div className={s.board}>
+        {columns.map(([name, list]) => (
+          <div key={name}>
+            <small>{name} · {list.length}</small>
+            {list.slice(0, 3).map((x) => <span key={x.id}>{x.title}</span>)}
+            {list.length > 3 && <em>+{list.length - 3} more</em>}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  const first = items.findIndex((x) => !x.done);
+  const from = Math.max(0, Math.min(items.length - 5, first - 1));
+  const steps = task.technique === "waterfall";
+  return (
+    <ol className={steps ? s.steps : s.chain}>
+      {items.slice(from, from + 5).map((x, i) => (
+        <li key={x.id} data-done={x.done} data-now={from + i === first} style={steps ? { "--i": i } : undefined}>
+          <i>{x.done ? <Check size={13} /> : from + i + 1}</i><span>{x.title}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Preview({ project }) {
+  const { task, done, percent, left, expected, tone, state, reasons } = project;
+  const crew = [...new Set([...people(task.owner), ...people(task.team)])];
+  return (
+    <article className={s.preview} data-tone={tone} key={task.id}>
+      <header>
+        <div className={s.ring} style={{ "--p": percent }} role="img" aria-label={`${percent}% complete`}><b>{percent}%</b></div>
+        <div>
+          <small>{methodName(task.technique)} · {task.category}{task.demo ? " · Demo" : ""}</small>
+          <h2>{task.title}</h2>
+          <em>{state}</em>
+        </div>
+      </header>
+      <p className={s.outcome}>{task.outcome || "No desired outcome added yet."}</p>
+
+      <dl>
+        <div><dt>Objectives</dt><dd>{done}/{task.subtasks.length}</dd></div>
+        <div><dt>{left !== null && left < 0 ? "Days over" : "Days left"}</dt><dd>{left === null ? "–" : Math.abs(left)}</dd></div>
+        <div><dt>Planned by now</dt><dd>{expected === null ? "–" : `${Math.round(expected)}%`}</dd></div>
+      </dl>
+
+      <Shape task={task} />
+
+      {reasons.length > 0 && <ul className={s.flags}>{reasons.map((r) => <li key={r}>{r}</li>)}</ul>}
+      <footer>
+        <div className={s.crew}>
+          {crew.slice(0, 5).map((name) => <i key={name} title={name}>{initials(name)}</i>)}
+          {crew.length > 5 && <i>+{crew.length - 5}</i>}
+        </div>
+        <a href={`#${task.id}`} onClick={markOpened}>Open project <ArrowRight size={16} /></a>
+      </footer>
+    </article>
+  );
+}
+
+function useWide() {
+  const [wide, setWide] = useState(true);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 1100px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return wide;
+}
+
 export default function ProjectGoals({ data }) {
   const [method, setMethod] = useState("all");
   const [sort, setSort] = useState("attention");
   const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState("");
   const [setup, setSetup] = useState(false);
+  const wide = useWide();
   const all = data.tasks.filter((t) => t.space === "project").map((t) => read(t, data.today));
-  const used = methods.filter((m) => all.some((p) => p.task.technique === m.id));
   const shown = all
     .filter((p) => method === "all" || p.task.technique === method)
     .filter((p) => p.task.title.toLowerCase().includes(query.trim().toLowerCase()))
     .sort(sorts[sort][1]);
-  const flagged = all.filter((p) => p.reasons.length);
-  const average = all.length ? Math.round(all.reduce((n, p) => n + p.percent, 0) / all.length) : 0;
+  const current = shown.find((p) => p.task.id === picked) ?? shown[0];
+  const need = all.filter((p) => p.reasons.length).length;
+  const choices = [{ id: "all", name: "Whole fleet" }, ...methods];
 
   const create = (project) => {
     data.addTask({
@@ -69,84 +168,57 @@ export default function ProjectGoals({ data }) {
 
   return (
     <div className={s.fleet}>
-      <Header eyebrow="Your fleet" title="Project Goals">
+      <Header eyebrow={`${all.length} at sea · ${need} need you`} title="Project Goals">
         <button type="button" className={s.launch} onClick={() => setSetup(true)}><CirclePlus size={18} /> New project</button>
       </Header>
 
-      <section className={s.summary}>
-        <div className={s.dial} style={{ "--p": average }}><b>{average}%</b></div>
-        <p>
-          <b>{all.length} {all.length === 1 ? "project" : "projects"} at sea</b>
-          <span>{all.filter((p) => p.finished).length} arrived · {flagged.length} need you</span>
-        </p>
-        <div className={s.signals}>
-          {flagged.slice(0, 3).map((p) => (
-            <a key={p.task.id} href={`#${p.task.id}`} onClick={markOpened}>
-              <AlertTriangle size={15} />
-              <span><b>{p.task.title}</b><small>{p.reasons[0]}</small></span>
-              <ArrowRight size={14} />
-            </a>
-          ))}
-          {!flagged.length && all.length > 0 && <p>Calm seas. Nothing needs you right now.</p>}
-        </div>
-      </section>
-
-      {all.length > 0 && (
-        <div className={s.tools}>
-          <div className={s.filters} role="group" aria-label="Delivery method">
-            <button type="button" aria-pressed={method === "all"} onClick={() => setMethod("all")}>All <em>{all.length}</em></button>
-            {used.map((m) => (
-              <button key={m.id} type="button" aria-pressed={method === m.id} onClick={() => setMethod(m.id)}>
-                {m.name} <em>{all.filter((p) => p.task.technique === m.id).length}</em>
-              </button>
-            ))}
-          </div>
-          <label className={s.search}><Search size={15} /><input aria-label="Search projects" placeholder="Search projects" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-          <select aria-label="Sort projects" value={sort} onChange={(e) => setSort(e.target.value)}>
-            {Object.entries(sorts).map(([id, [name]]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </div>
-      )}
-
-      <ul className={s.voyages}>
-        {shown.map(({ task, done, percent, left, expected, tone, state, next }) => {
-          const crew = [...new Set([...people(task.owner), ...people(task.team)])];
+      <div className={s.methods} role="group" aria-label="Delivery method">
+        {choices.map((m) => {
+          const count = m.id === "all" ? all.length : all.filter((p) => p.task.technique === m.id).length;
           return (
-            <li key={task.id}>
-              <a href={`#${task.id}`} onClick={markOpened} data-tone={tone}>
-                <div className={s.top}>
-                  <small>{methodName(task.technique)} · {task.category}{task.demo ? " · Demo" : ""}</small>
-                  <em>{state}</em>
-                </div>
-                <h2>{task.title}</h2>
-                <p>{task.outcome || "No desired outcome added yet."}</p>
-                <div className={s.route} role="img" aria-label={`${percent}% complete`}>
-                  <i style={{ width: `${percent}%` }} />
-                  {expected !== null && percent < 100 && <u style={{ left: `${expected}%` }} title="Where you should be today" />}
-                  <span style={{ left: `${percent}%` }}><Sailboat size={18} /></span>
-                </div>
-                <div className={s.facts}>
-                  <span><b>{done}/{task.subtasks.length}</b> objectives</span>
-                  <span>{left === null ? "No finish date" : left < 0 ? <><b>{-left}</b> days over</> : <><b>{left}</b> days left</>}</span>
-                  <div className={s.crew}>
-                    {crew.slice(0, 4).map((name) => <i key={name} title={name}>{initials(name)}</i>)}
-                    {crew.length > 4 && <i>+{crew.length - 4}</i>}
-                  </div>
-                </div>
-                <div className={s.next}><span>{next ? `Next: ${next}` : "Nothing left to do"}</span><ArrowRight size={15} /></div>
-              </a>
-            </li>
+            <button key={m.id} type="button" aria-pressed={method === m.id} data-empty={!count} onClick={() => setMethod(m.id)}>
+              <Glyph id={m.id} />
+              <b>{count}</b>
+              <span>{m.name}</span>
+            </button>
           );
         })}
-        <li>
-          <button type="button" className={s.blank} onClick={() => setSetup(true)}>
-            <CirclePlus size={30} />
-            <b>{all.length ? "Start another voyage" : "Start your first project"}</b>
-            <span>A guided setup in five short steps</span>
-          </button>
-        </li>
-      </ul>
-      {all.length > 0 && !shown.length && <p className={s.none}>No project matches that.</p>}
+      </div>
+      {method !== "all" && <p className={s.muted}>{methods.find((m) => m.id === method)?.hint}</p>}
+
+      <div className={s.deck}>
+        <section className={s.log}>
+          <div className={s.tools}>
+            <label><Search size={15} /><input aria-label="Search projects" placeholder="Search projects" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+            <select aria-label="Sort projects" value={sort} onChange={(e) => setSort(e.target.value)}>
+              {Object.entries(sorts).map(([id, [name]]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </div>
+          <ul>
+            {shown.map((p) => {
+              const on = p === current;
+              return (
+                <li key={p.task.id}>
+                  <button type="button" className={s.row} aria-pressed={on} data-tone={p.tone} onClick={() => setPicked(p.task.id)}>
+                    <Glyph id={p.task.technique} />
+                    <span>
+                      <b>{p.task.title}</b>
+                      <small>{p.reasons[0] ?? p.state}</small>
+                      <i><u style={{ width: `${p.percent}%` }} /></i>
+                    </span>
+                    <em>{p.percent}%</em>
+                  </button>
+                  {!wide && on && <Preview project={p} />}
+                </li>
+              );
+            })}
+          </ul>
+          {!shown.length && (
+            <p className={s.muted}>{query ? "No project matches that." : "No projects here yet."}</p>
+          )}
+        </section>
+        {wide && current && <Preview project={current} />}
+      </div>
       {setup && <ProjectForm mode="create" onClose={() => setSetup(false)} onSave={create} />}
     </div>
   );

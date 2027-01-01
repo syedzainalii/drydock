@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, Pencil, Plus, Settings2 } from "lucide-react";
-import { fromKey } from "../TaskHabitContext";
+import { fromKey } from "../../../TaskHabitContext";
 import s from "./Sprint.module.css";
 
 const days = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);

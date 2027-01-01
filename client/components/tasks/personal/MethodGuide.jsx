@@ -1,5 +1,5 @@
-import { techniques } from "./techniques";
-import s from "../Daymark.module.css";
+import { techniques } from "../techniques";
+import s from "../../Daymark.module.css";
 
 // A short "how it works" for each technique.
 const steps = {

@@ -33,3 +33,5 @@
   .item em { position: absolute; z-index: 2; top: 0; right: 6px; min-width: 18px; margin: 0; padding: 0 5px; }
   .rail .item.foot { flex: none; padding: 4px; }
 }
+/* The harbour line starts level with the first panel, below the page title. */
+@media (min-width: 900px) { .harbours > nav { margin-top: 118px; } }

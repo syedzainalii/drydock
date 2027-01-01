@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GripVertical, Trash2 } from "lucide-react";
-import s from "../Daymark.module.css";
+import s from "../../Daymark.module.css";
 
 const reorder = (list, from, to) => {
   const next = [...list];

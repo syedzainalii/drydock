@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
-import { techniques } from "./techniques";
-import { generatedRaci, methodDefaults, normalizeProject } from "./projectUtils";
-import Modal from "../common/Modal";
-import PeopleEditor from "./PeopleEditor";
-import { ensurePeopleSections, syncLegacyPeople } from "./peopleUtils";
-import { choiceOptions, choiceLabel, addCustomChoice } from "./choiceUtils";
-import s from "../Daymark.module.css";
+import { techniques } from "../techniques";
+import { generatedRaci, methodDefaults, normalizeProject } from "./shared/projectUtils";
+import Modal from "../../common/Modal";
+import PeopleEditor from "./shared/PeopleEditor";
+import { ensurePeopleSections, syncLegacyPeople } from "./shared/peopleUtils";
+import { choiceOptions, choiceLabel, addCustomChoice } from "./shared/choiceUtils";
+import s from "../../Daymark.module.css";
 
 const methods = techniques.project;
 const DEFAULT_RACI_HEADINGS = ["Work / decision", "Responsible", "Accountable", "Consulted", "Informed"];

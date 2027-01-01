@@ -3,9 +3,9 @@
 import { useRef, useState } from "react";
 import { Check, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
-import Modal from "../common/Modal";
-import { allPeople } from "./peopleUtils";
-import { choiceLabel } from "./choiceUtils";
+import Modal from "../../../common/Modal";
+import { allPeople } from "../shared/peopleUtils";
+import { choiceLabel } from "../shared/choiceUtils";
 
 const LEVELS = ["", "Low", "Medium", "High"];
 const BLANK = { text: "", chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "" };

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { CalendarDays, Check, ChevronLeft, CircleDot, ClipboardList, FileText, Gauge, Plus, ShieldAlert, Wrench } from "lucide-react";
-import { Header, Porthole } from "../shared";
-import { techniques } from "./techniques";
-import s from "../Daymark.module.css";
+import { Header, Porthole } from "../../shared";
+import { techniques } from "../techniques";
+import s from "../../Daymark.module.css";
 
 const tabs = [
   ["overview", "Overview", CircleDot], ["method", "Maintenance", Wrench], ["work", "Work", ClipboardList],

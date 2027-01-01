@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Link2, Search } from "lucide-react";
-import Modal from "../common/Modal";
+import Modal from "../../../common/Modal";
 import { PRIORITIES, priorityOf } from "./objectiveUtils";
 import { ensurePlans, PLAN1_ID } from "./planUtils";
 import { allPeople } from "./peopleUtils";
