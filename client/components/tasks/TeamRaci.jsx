@@ -69,7 +69,6 @@ export function Team({ task, data }) {
 
   return (
     <div className={s.reg}>
-      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add person</button>
       {GROUPS.map((g) => (
         <section key={g.key} className={s.group}>
           <header>
@@ -90,6 +89,7 @@ export function Team({ task, data }) {
           {!names(task[g.key]).length && <p className={s.none}>No one added.</p>}
         </section>
       ))}
+      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add person</button>
 
       {popup && <Modal title={draft.old ? "Edit person" : "Add a person"} onClose={() => setPopup(false)}><form ref={form} onSubmit={submit} className={s.form}>
         <h2>{draft.old ? "Edit person" : "Add a person"}</h2>

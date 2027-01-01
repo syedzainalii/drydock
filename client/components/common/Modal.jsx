@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import s from "./Modal.module.css";
 
-export default function Modal({ title, onClose, children, footer }) {
+export default function Modal({ title, onClose, children, footer, fullScreenMobile = false }) {
   const panel = useRef(null);
   useEffect(() => {
     const before = document.activeElement;
@@ -25,7 +25,7 @@ export default function Modal({ title, onClose, children, footer }) {
 
   return (
     <div className={s.backdrop} role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <section ref={panel} className={s.modal} role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <section ref={panel} className={`${s.modal} ${fullScreenMobile ? s.fullScreenMobile : ""}`} role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <header><h2 id="modal-title">{title}</h2><button type="button" aria-label="Close" onClick={onClose}><X size={20} /></button></header>
         <div className={s.body}>{children}</div>
         {footer && <footer>{footer}</footer>}

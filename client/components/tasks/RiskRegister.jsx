@@ -59,7 +59,6 @@ export function Risks({ task, data }) {
 
   return (
     <div className={s.reg}>
-      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add risk</button>
       {boxes.length > 0 && (
         <div className={s.boxes}>
           {boxes.map(({ key, list }) => (
@@ -99,6 +98,7 @@ export function Risks({ task, data }) {
         </article>
       ))}
       {!shown.length && <p className={s.empty}>No risks recorded yet.</p>}
+      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add risk</button>
 
       {popup && <Modal title={editing ? "Edit Risk & Impact Assessment" : "Add Risk & Impact Assessment"} onClose={() => setPopup(false)}><form ref={form} onSubmit={submit} className={s.form}>
         <h2>{editing ? "Edit Risk & Impact Assessment" : "Add Risk & Impact Assessment"}</h2>
