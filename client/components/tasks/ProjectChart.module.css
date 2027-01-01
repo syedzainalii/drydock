@@ -40,6 +40,8 @@
 .sprintBrief>div { display:grid; gap:7px; }
 .sprintBrief h3 { margin:0; }
 .sprintBrief p { margin:0; white-space:pre-wrap; }
+.definitionCard { max-width:320px; margin-left:auto; padding:10px 12px; border:1px solid var(--line); border-radius:14px; background:var(--glass); font-size:.78rem; }
+.definitionCard p { margin:3px 0 0; max-height:42px; overflow:hidden; }
 .sprintBrief button { justify-self:start; min-height:36px; border:1px solid var(--line); border-radius:12px; background:var(--glass); }
 .meter { display:grid; grid-template-columns:1fr auto; gap:4px; font-size:.82rem; }
 .meter>div { grid-column:1/-1; height:8px; overflow:hidden; border-radius:99px; background:var(--line); }
@@ -51,3 +53,4 @@
 .card dd { margin:0; font-weight:600; text-align:right; }
 .bridge .order { display:flex; justify-content:space-between; align-items:center; gap:10px; min-height:44px; padding:8px 12px; border:1px solid var(--line); border-radius:12px; text-align:left; }
 @media (min-width:960px) { .bridge { grid-template-columns:minmax(0,1fr) 340px; } }
+@media (max-width:700px) { .definitionCard { max-width:none; width:100%; margin-left:0; } }

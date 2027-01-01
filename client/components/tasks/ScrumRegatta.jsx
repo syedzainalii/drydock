@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Anchor, Bell, Check, ChevronLeft, ChevronRight, Compass, Flag, Package, Pencil, Plus, RotateCcw, Sailboat, Trash2, Trophy } from "lucide-react";
+import { Anchor, Bell, Check, ChevronLeft, ChevronRight, ClipboardList, Compass, Flag, Package, Pencil, Plus, RotateCcw, Sailboat, Trash2, Trophy } from "lucide-react";
 import { fromKey, shift } from "../TaskHabitContext";
 import s from "./Scrum.module.css";
 import SprintPlanner from "./SprintPlanner";
 import { priorityOf } from "./objectiveUtils";
 import Modal from "../common/Modal";
 import ObjectiveModal from "./ObjectiveModal";
-import { ensurePlans, newPlan, PLAN1_ID } from "./planUtils";
+import { ensurePlans, newPlan, PLAN1_ID, defaultStageList } from "./planUtils";
 
 const COLUMNS = [["todo", "To do"], ["doing", "In progress"], ["review", "In review"], ["done", "Done"]];
 const POINTS = [1, 2, 3, 5, 8, 13];
@@ -62,8 +62,10 @@ export default function ScrumRegatta({ task, data }) {
   const [editPlanPopup, setEditPlanPopup] = useState(false);
   const [stageNames, setStageNames] = useState(selectedPlan.stageNames ?? DEFAULT_STAGE_NAMES);
   useEffect(() => setStageNames(selectedPlan.stageNames ?? DEFAULT_STAGE_NAMES), [selectedPlan.id, selectedPlan.stageNames]);
-  const stage = view ?? STAGE_OF[sprint.phase];
-  const reached = STAGES.findIndex(([id]) => id === STAGE_OF[sprint.phase]);
+  const stages = selectedPlan.stages?.length ? selectedPlan.stages : defaultStageList;
+  const stageProgress = selectedPlan.stageProgress ?? STAGE_OF[sprint.phase] ?? "dock";
+  const stage = view ?? (stages.some((x) => x.id === stageProgress) ? stageProgress : stages[0]?.id ?? "dock");
+  const reached = stages.findIndex((x) => x.id === (stages.some((y) => y.id === stageProgress) ? stageProgress : STAGE_OF[sprint.phase]));
 
   const stories = task.subtasks.filter((x) => x.planId ? x.planId === selectedPlan.id : selectedPlan.id === PLAN1_ID);
   const inSprint = stories.filter((x) => x.sprint === sprint.number);
@@ -104,7 +106,28 @@ export default function ScrumRegatta({ task, data }) {
     });
     setSelectedPlanId(target.id);
   };
-  const currentStages = STAGES.map(([id, label, Icon, explanation]) => [id, stageNames[id]?.title ?? label, Icon, stageNames[id]?.description ?? explanation]);
+  const finishPlan = () => {
+    if (!window.confirm(`Finish “${selectedPlan.name}”? It will be added to past records.`)) return;
+    const accepted = inSprint.filter((x) => x.done);
+    const record = {
+      number: sprint.number, goal: sprint.goal, start: sprint.start, end: sprint.end,
+      committed: sprint.committed, completed: accepted.length, completedObjectives: accepted.length,
+      committedObjectives: true, stories: inSprint.length, accepted: accepted.length,
+      blockers: sprint.blockers, standups: sprint.standups.length, retro: sprint.retro,
+    };
+    data.updateProject(task.id, {
+      plans: plans.map((x) => (x.id === selectedPlan.id ? {
+        ...x, number: sprint.number + 1, phase: "planning", stageProgress: "planning", goal: "",
+        history: [...(x.history ?? []), record], standups: [], checkins: [], blockers: 0,
+        actions: x.retro?.try?.map((a) => ({ ...a, done: false })) ?? [],
+        retro: START.retro,
+      } : x)),
+      subtasks: task.subtasks.map((x) => (x.planId === selectedPlan.id && x.sprint === sprint.number && !x.done ? { ...x, sprint: null, status: "todo", blocker: "" } : x)),
+    });
+    setView(null);
+  };
+  const iconFor = (type) => type === "plan" ? Package : type === "work" ? Sailboat : type === "review" ? Flag : type === "improvement" ? Compass : ClipboardList;
+  const currentStages = stages.map((x) => [x.id, x.name ?? stageNames[x.id]?.title ?? x.id, iconFor(x.type), x.description ?? stageNames[x.id]?.description ?? ""]);
   const preview = currentStages.findIndex(([id]) => id === stage) > reached;
   const goBack = () => {
     const index = currentStages.findIndex(([id]) => id === stage);
@@ -119,11 +142,15 @@ export default function ScrumRegatta({ task, data }) {
 
   return (
     <div className={s.scrum}>
+      <div className={s.topRow}>
       <div className={s.planTabs}>
         {plans.map((p) => <button key={p.id} type="button" aria-pressed={p.id === selectedPlan.id} onClick={() => setSelectedPlanId(p.id)}>{p.name}</button>)}
         <button type="button" className={s.addPlan} onClick={addPlan}>+ Plan</button>
         <button type="button" className={s.editPlan} onClick={() => setEditPlanPopup(true)}>Edit</button>
       </div>
+      <div className={s.definitionCard}><b>Definition of done</b><p>{config.definitionOfDone || "No definition of done yet."}</p></div>
+      </div>
+      <div className={s.goalLine}><b>Sprint goal</b><span>{sprint.goal || "No sprint goal yet."}</span></div>
       <nav className={s.course} aria-label="Sprint stages">
         {currentStages.map(([id, label, Icon, explanation], i) => (
           <button key={id} type="button" aria-current={stage === id} data-passed={i < reached} onClick={() => setView(id)}>
@@ -135,28 +162,27 @@ export default function ScrumRegatta({ task, data }) {
       </nav>
       <div className={s.stageTools}>
         {(sprint.phase === "planning" || sprint.phase === "active") && <button type="button" onClick={() => setEditSprintPopup(true)}>Edit sprint</button>}
-        <button type="button" onClick={() => setStagePopup(true)}>Edit stage names</button>
+        <button type="button" onClick={() => setStagePopup(true)}>Edit stages</button>
         {stage !== "dock" && <button type="button" onClick={goBack}>Go back to previous stage</button>}
       </div>
-      <SprintBrief sprint={sprint} config={config} onGoal={() => setGoalPopup(true)} onDone={() => setDonePopup(true)} onEditSprint={() => setEditSprintPopup(true)} />
+      <div className={s.definitionCard}><b>Definition of done</b><p>{config.definitionOfDone || "No definition of done yet."}</p></div>
       {preview && <p className={s.preview}>Preview: this stage has not been reached yet. It is read-only.</p>}
       <div className={preview ? s.previewStage : ""}>
-        {stage === "dock" && <SprintPlanner {...shared} onGoal={() => setGoalPopup(true)} />}
-        {stage === "race" && <Race {...shared} />}
-        {stage === "port" && <Port {...shared} />}
-        {stage === "compass" && <Retro {...shared} />}
+        {stages.find((x) => x.id === stage)?.type === "plan" && <SprintPlanner {...shared} onGoal={() => setGoalPopup(true)} selectedStageId={stage} />}
+        {stages.find((x) => x.id === stage)?.type === "work" && <Race {...shared} isLast={stages.at(-1)?.id === stage} onFinish={finishPlan} />}
+        {stages.find((x) => x.id === stage)?.type === "review" && <Port {...shared} isLast={stages.at(-1)?.id === stage} onFinish={finishPlan} />}
+        {stages.find((x) => x.id === stage)?.type === "improvement" && <Retro {...shared} />}
+        {stages.find((x) => x.id === stage)?.type === "custom" && <CustomStage {...shared} stage={stages.find((x) => x.id === stage)} isLast={stages.at(-1)?.id === stage} onFinish={finishPlan} />}
       </div>
       {goalPopup && <Modal title="Edit sprint goal" onClose={() => setGoalPopup(false)} footer={<><button type="button" onClick={() => setGoalPopup(false)}>Cancel</button><button type="button" onClick={() => { save({ goal: document.querySelector('[aria-label="Sprint goal"]').value }); setGoalPopup(false); }}>Save</button></>}><label>Sprint goal<textarea aria-label="Sprint goal" rows={3} defaultValue={sprint.goal} /></label></Modal>}
       {donePopup && <Modal title="Edit definition of done" onClose={() => setDonePopup(false)} footer={<><button type="button" onClick={() => setDonePopup(false)}>Cancel</button><button type="button" onClick={() => { saveDefinition(document.querySelector('[aria-label="Definition of done"]').value); setDonePopup(false); }}>Save</button></>}><label>Definition of done<textarea aria-label="Definition of done" rows={4} defaultValue={config.definitionOfDone ?? ""} /></label></Modal>}
       {editSprintPopup && <EditSprint task={task} sprint={sprint} data={data} save={save} onClose={() => setEditSprintPopup(false)} />}
-      {stagePopup && <StageNames stageNames={stageNames} save={(names) => { setStageNames(names); save({ stageNames: names }); }} onClose={() => setStagePopup(false)} />}
+      {stagePopup && <EditStages task={task} plan={selectedPlan} stages={stages} onClose={() => setStagePopup(false)} onSave={(next, subtasks) => {
+        data.updateProject(task.id, { plans: plans.map((x) => (x.id === selectedPlan.id ? { ...x, stages: next } : x)), ...(subtasks && { subtasks }) });
+      }} />}
       {editPlanPopup && <EditPlan plan={selectedPlan} plans={plans} onClose={() => setEditPlanPopup(false)} onSave={editPlan} onDelete={deletePlan} />}
     </div>
   );
-}
-
-function SprintBrief({ sprint, config, onGoal, onDone, onEditSprint }) {
-  return <section className={`${s.panel} ${s.sprintBrief}`}><div><h2>{sprint.name || `Sprint ${sprint.number}`}</h2><small>{sprint.start && sprint.end ? `${sprint.start} → ${sprint.end}` : "Dates not set"}</small></div><div><b>Sprint goal</b><p>{sprint.goal || "No sprint goal yet."}</p><button type="button" onClick={onGoal}><Pencil size={15} /> Edit sprint goal</button></div><div><b>Definition of done</b><p>{config.definitionOfDone || "No definition of done yet."}</p><button type="button" onClick={onDone}><Pencil size={15} /> Edit definition</button></div>{(sprint.phase === "planning" || sprint.phase === "active") && <button type="button" onClick={onEditSprint}><Pencil size={15} /> Edit sprint</button>}</section>;
 }
 
 function EditSprint({ task, sprint, data, save, onClose }) {
@@ -219,10 +245,36 @@ function EditPlan({ plan, plans, onClose, onSave, onDelete }) {
   );
 }
 
-function StageNames({ stageNames, save, onClose }) {
-  const [draft, setDraft] = useState(stageNames);
-  const set = (id, key, value) => setDraft({ ...draft, [id]: { ...draft[id], [key]: value } });
-  return <Modal title="Edit stage names" onClose={onClose} footer={<><button type="button" onClick={() => setDraft(DEFAULT_STAGE_NAMES)}>Reset to default</button><button type="button" onClick={onClose}>Cancel</button><button type="button" onClick={() => { save(draft); onClose(); }}>Save</button></>}><div className={s.stageNames}>{STAGES.map(([id]) => <div key={id}><label>Title<input value={draft[id]?.title ?? ""} onChange={(e) => set(id, "title", e.target.value)} /></label><label>Description<input value={draft[id]?.description ?? ""} onChange={(e) => set(id, "description", e.target.value)} /></label></div>)}</div></Modal>;
+function EditStages({ task, plan, stages, onClose, onSave }) {
+  const [draft, setDraft] = useState(stages);
+  const [removed, setRemoved] = useState([]);
+  const set = (id, key, value) => setDraft((all) => all.map((x) => (x.id === id ? { ...x, [key]: value } : x)));
+  const move = (index, to) => {
+    if (index === 0 || to === 0 || to < 0 || to >= draft.length) return;
+    const next = [...draft];
+    next.splice(to, 0, ...next.splice(index, 1));
+    setDraft(next);
+  };
+  const remove = (index) => {
+    if (index === 0) return;
+    const removed = draft[index];
+    const previous = draft[index - 1];
+    const next = draft.filter((_, i) => i !== index);
+    setRemoved((all) => [...all, { removed: removed.id, previous: previous.id }]);
+    setDraft(next);
+  };
+  const add = () => setDraft([...draft, { id: `stage-${uid()}`, name: "New stage", description: "", type: "custom" }]);
+  const save = () => onSave(draft, task.subtasks.map((x) => {
+    const move = removed.find((r) => r.removed === x.stageId);
+    return move ? { ...x, stageId: move.previous } : x;
+  }));
+  return <Modal title="Edit stages" onClose={onClose} footer={<>  <button type="button" onClick={() => { setDraft(defaultStageList); setRemoved([]); }}>Reset to default</button><button type="button" onClick={onClose}>Cancel</button><button type="button" onClick={() => { save(); onClose(); }}>Save</button></>}><div className={s.stageEditor}>{draft.map((x, i) => <div key={x.id}><label>Name<input value={x.name} onChange={(e) => set(x.id, "name", e.target.value)} /></label><label>Description<input value={x.description} onChange={(e) => set(x.id, "description", e.target.value)} /></label><div><button type="button" disabled={i === 0 || i === 1} onClick={() => move(i, i - 1)}>↑</button><button type="button" disabled={i === 0 || i === draft.length - 1} onClick={() => move(i, i + 1)}>↓</button><button type="button" disabled={i === 0} onClick={() => remove(i)}>Remove</button></div></div>)}</div><button type="button" onClick={add}>+ Stage</button></Modal>;
+}
+
+function CustomStage({ task, data, stage, selectedPlan, isLast, onFinish }) {
+  const [popup, setPopup] = useState(false);
+  const objectives = task.subtasks.filter((x) => x.planId === selectedPlan.id && x.stageId === stage.id);
+  return <section className={s.panel}><h2>{stage.name}</h2><p>{stage.description}</p><h3>Objectives ({objectives.length})</h3><ul className={s.list}>{objectives.map((x) => <li key={x.id} className={s.story}><b>{x.title}</b><small>{x.owner || "Unassigned"}</small></li>)}</ul>{!objectives.length && <p className={s.empty}>Add an objective to this stage.</p>}<button type="button" className={s.solid} onClick={() => setPopup(true)}><Plus size={16} /> Add objective</button>{isLast && <button type="button" className={s.launch} onClick={onFinish}><Check size={18} /> Finish plan</button>}{popup && <ObjectiveModal task={task} data={data} objective={null} planId={selectedPlan.id} initialPatch={{ planId: selectedPlan.id, stageId: stage.id, sprint: null }} onClose={() => setPopup(false)} />}</section>;
 }
 
 /* ---------- The boat: sits lower as points are loaded ---------- */
@@ -411,7 +463,7 @@ function Dock({ data, task, sprint, stories, inSprint, backlog, people, velocity
 
 /* ---------- Stage 2: the sprint ---------- */
 
-function Race({ data, sprint, inSprint, people, config, task, save, change, move, goTo }) {
+function Race({ data, sprint, inSprint, people, config, task, save, change, move, goTo, isLast, onFinish }) {
   const [over, setOver] = useState("");
   const [blocking, setBlocking] = useState("");
   const [reason, setReason] = useState("");
@@ -478,6 +530,7 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
                       {live && <button type="button" aria-label={`Remove ${x.title} from sprint`} onClick={() => window.confirm(`Remove “${x.title}” from this running sprint?`) && save({}, change(x.id, { sprint: null, status: "todo", blocker: "" }))}><Trash2 size={15} /></button>}
                     </div>
                   )}
+                  {isLast && <button type="button" className={s.launch} onClick={onFinish}><Check size={18} /> Finish plan</button>}
                   {blocking === x.id && (
                     <form onSubmit={(e) => block(e, x.id)} className={s.row}>
                       <input aria-label="What is blocking this?" placeholder="What is blocking this?" value={reason} onChange={(e) => setReason(e.target.value)} autoFocus />
@@ -589,7 +642,7 @@ function Standup({ sprint, people, today, save, live }) {
 
 /* ---------- Stage 3: sprint review ---------- */
 
-function Port({ sprint, inSprint, move, goTo, config }) {
+function Port({ sprint, inSprint, move, goTo, config, isLast, onFinish }) {
   const open = sprint.phase === "review";
   const done = inSprint.filter((x) => x.done).length;
 
@@ -615,6 +668,7 @@ function Port({ sprint, inSprint, move, goTo, config }) {
         ))}
       </ul>
       {open && <button type="button" className={s.launch} onClick={() => goTo("retro")}><Compass size={20} /> Continue to retrospective</button>}
+      {isLast && <button type="button" className={s.launch} onClick={onFinish}><Check size={18} /> Finish plan</button>}
     </>
   );
 }

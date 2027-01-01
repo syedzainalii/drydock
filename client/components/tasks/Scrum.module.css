@@ -128,12 +128,22 @@
 .sprintBrief p { margin:0; white-space:pre-wrap; }
 .stageTools { display:flex; flex-wrap:wrap; gap:8px; }
 .planTabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; }
+.topRow { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:10px; }
+.goalLine { display:flex; gap:8px; align-items:center; margin:8px 0 10px; font-size:.85rem; }
+.goalLine span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.definitionCard { min-width:220px; max-width:320px; padding:8px 10px; border:1px solid var(--line); border-radius:12px; background:var(--glass); font-size:.78rem; }
+.definitionCard p { margin:3px 0 0; max-height:42px; overflow:hidden; }
 .planTabs button { min-height:32px; padding:0 10px; border:1px solid var(--line); border-radius:99px; background:var(--glass); font-size:.78rem; }
 .planTabs button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
 .planTabs .addPlan,.planTabs .editPlan { min-height:28px; padding:0 8px; }
 .previewStage { pointer-events:none; opacity:.72; }
 .preview { padding:10px 12px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); }
 .editSprint,.stageNames { display:grid; gap:12px; }
+.stageEditor { display:grid; gap:10px; }
+.stageEditor>div { display:grid; gap:6px; padding:10px; border:1px solid var(--line); border-radius:12px; }
+.stageEditor label { display:grid; gap:4px; }
+.stageEditor>div>div { display:flex; gap:6px; }
+@media (max-width:700px) { .topRow { grid-template-columns:minmax(0,1fr); } .definitionCard { min-width:0; max-width:none; } }
 .editSprint label,.stageNames label { display:grid; gap:5px; }
 .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
 .gauge { position: relative; display: flex; gap: 2px; height: 34px; margin-top: 6px; border-radius: 10px; background: var(--line); }

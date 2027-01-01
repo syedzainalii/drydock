@@ -5,7 +5,6 @@ import { fromKey, shift } from "../TaskHabitContext";
 import { generatedRaci } from "./projectUtils";
 import { priorityOf } from "./objectiveUtils";
 import ObjectiveModal from "./ObjectiveModal";
-import Modal from "../common/Modal";
 import s from "./ProjectChart.module.css";
 
 const days = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
@@ -64,13 +63,10 @@ function objectiveGraph(subtasks) {
 export default function ProjectChart({ task, data, go }) {
   const [selectedId, setSelectedId] = useState(task.subtasks[0]?.id ?? "");
   const [popup, setPopup] = useState(null);
-  const [goalPopup, setGoalPopup] = useState(false);
-  const [donePopup, setDonePopup] = useState(false);
   const objectives = task.subtasks;
   const graph = useMemo(() => objectiveGraph(objectives), [objectives]);
   const selected = objectives.find((x) => x.id === selectedId) ?? objectives[0] ?? null;
   const selectedIndex = selected ? objectives.findIndex((x) => x.id === selected.id) : -1;
-  const sprintGoal = task.scrum?.goal ?? task.methodConfig?.sprintGoal ?? "";
   const definitionOfDone = task.methodConfig?.definitionOfDone ?? "";
 
   const total = objectives.length;
@@ -123,14 +119,11 @@ export default function ProjectChart({ task, data, go }) {
 
   return (
     <>
-      <section className={`${s.card} ${s.sprintBrief}`}>
-        <div><h3>Sprint goal</h3><p>{sprintGoal || "No sprint goal yet."}</p><button type="button" onClick={() => setGoalPopup(true)}>Edit sprint goal</button></div>
-        <div><h3>Definition of done</h3><p>{definitionOfDone || "No definition of done yet."}</p><button type="button" onClick={() => setDonePopup(true)}>Edit definition</button></div>
-      </section>
       <div className={s.bridge}>
         <section className={s.chart}>
           <header>
             <div><small>Project goal · The outcome this project should create</small><h2>{task.outcome || "Add a desired outcome in Edit project"}</h2></div>
+            <div className={s.definitionCard}><b>Definition of done</b><p>{definitionOfDone || "No definition of done yet."}</p></div>
             <p data-late={progress < 1 && (overdue > 0 || (gap !== null && gap < -1))}>{heading}</p>
           </header>
           <div className={s.scroll}>
@@ -218,14 +211,6 @@ export default function ProjectChart({ task, data, go }) {
         </aside>
       </div>
       {popup && <ObjectiveModal task={task} data={data} objective={popup} onClose={() => setPopup(null)} />}
-      {goalPopup && <Modal title="Edit sprint goal" onClose={() => setGoalPopup(false)} footer={<><button type="button" onClick={() => setGoalPopup(false)}>Cancel</button><button type="button" onClick={() => {
-        data.updateProject(task.id, { scrum: { ...task.scrum, goal: document.querySelector('[aria-label="Overview sprint goal"]').value } });
-        setGoalPopup(false);
-      }}>Save</button></>}><label>Sprint goal<textarea aria-label="Overview sprint goal" rows={3} defaultValue={sprintGoal} /></label></Modal>}
-      {donePopup && <Modal title="Edit definition of done" onClose={() => setDonePopup(false)} footer={<><button type="button" onClick={() => setDonePopup(false)}>Cancel</button><button type="button" onClick={() => {
-        data.updateProject(task.id, { methodConfig: { ...task.methodConfig, definitionOfDone: document.querySelector('[aria-label="Overview definition of done"]').value } });
-        setDonePopup(false);
-      }}>Save</button></>}><label>Definition of done<textarea aria-label="Overview definition of done" rows={4} defaultValue={definitionOfDone} /></label></Modal>}
     </>
   );
 }

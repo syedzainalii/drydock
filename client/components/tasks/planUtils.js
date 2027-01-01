@@ -7,6 +7,12 @@ export const defaultStages = {
   port: { title: "3. Check results", description: "Review what was finished" },
   compass: { title: "4. Improve", description: "Learn and choose the next improvement" },
 };
+export const defaultStageList = [
+  { id: "dock", name: "1. Plan", description: "Choose objectives and set this sprint's goal", type: "plan" },
+  { id: "race", name: "2. Do the work", description: "Move objectives through the work", type: "work" },
+  { id: "port", name: "3. Check results", description: "Review what was finished", type: "review" },
+  { id: "compass", name: "4. Improve", description: "Learn and choose the next improvement", type: "improvement" },
+];
 
 const retro = () => ({ keep: [], drop: [], try: [] });
 const lengthOf = (text) => parseInt(text, 10) || 2;
@@ -37,6 +43,7 @@ export function plan1From(task) {
     committed: old.committed,
     committedObjectives: old.committedObjectives ?? false,
     stageNames: old.stageNames ?? defaultStages,
+    stages: old.stages ?? defaultStageList,
   };
 }
 
@@ -88,5 +95,6 @@ export function newPlan(plans, config = {}) {
     committed: undefined,
     committedObjectives: true,
     stageNames: defaultStages,
+    stages: defaultStageList,
   };
 }

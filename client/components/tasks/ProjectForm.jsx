@@ -248,7 +248,6 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
               <label>Sprint length<select value={project.methodConfig.sprintLength} onChange={(e) => setConfig("sprintLength", e.target.value)}><option>1 week</option><option>2 weeks</option><option>3 weeks</option><option>4 weeks</option></select></label>
               <label>Product owner<input value={project.methodConfig.productOwner} onChange={(e) => setConfig("productOwner", e.target.value)} placeholder="Product owner" /></label>
               <label>Scrum master<input value={project.methodConfig.scrumMaster} onChange={(e) => setConfig("scrumMaster", e.target.value)} placeholder="Scrum master" /></label>
-              <label className={s.full}>Sprint goal<textarea rows={2} value={project.methodConfig.sprintGoal} onChange={(e) => setConfig("sprintGoal", e.target.value)} placeholder="What should this sprint achieve?" /></label>
               <label className={s.full}>Definition of done<textarea rows={2} value={project.methodConfig.definitionOfDone} onChange={(e) => setConfig("definitionOfDone", e.target.value)} placeholder="When is work truly finished?" /></label>
             </>}
             {project.method === "apf" && <>

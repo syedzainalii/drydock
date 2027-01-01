@@ -40,6 +40,11 @@ export default function ProjectWorkspace({ task, data, close }) {
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
   const existingPhases = task.waterfall?.phases?.map((x) => x.name) ?? null;
   useEffect(() => {
+    const openTeam = () => setTab("team");
+    window.addEventListener("open-project-team", openTeam);
+    return () => window.removeEventListener("open-project-team", openTeam);
+  }, []);
+  useEffect(() => {
     const change = {};
     const oldRisks = (task.risks || "").split(/[;,\n]/).map((x) => x.trim()).filter(Boolean);
     if (oldRisks.length) {
