@@ -58,6 +58,91 @@ const demoProjects = () => [
     { wipLimit: "3", flowColumns: "Backlog, Ready, In progress, Review, Done", cycleTimeGoal: "5 days", cadence: "Weekly", bottleneck: "Review queue has the longest wait." }),
 ];
 
+const demoPersonalTasks = () => [
+  {
+    id: "demo-eisenhower", title: "Review quarterly priorities", space: "personal", technique: "eisenhower",
+    category: "Work", time: "09:00", done: false, doneOn: null, demo: true, demoMethod: "eisenhower",
+    quadrant: "q1", due: todayKey(), subtasks: [
+      { id: "demo-eisenhower-s1", title: "List the four most important outcomes", done: true },
+      { id: "demo-eisenhower-s2", title: "Choose one urgent decision", done: false },
+      { id: "demo-eisenhower-s3", title: "Schedule the next review", done: false },
+    ],
+  },
+  {
+    id: "demo-frog", title: "Write the difficult proposal", space: "personal", technique: "frog",
+    category: "Work", time: "08:30", done: false, doneOn: null, demo: true, demoMethod: "frog",
+    big: true, due: shift(todayKey(), 1), subtasks: [
+      { id: "demo-frog-s1", title: "Outline the decision and evidence", done: true },
+      { id: "demo-frog-s2", title: "Draft the hard section first", done: false },
+      { id: "demo-frog-s3", title: "Send it for one early review", done: false },
+    ],
+  },
+  {
+    id: "demo-ivylee", title: "Prepare the product brief", space: "personal", technique: "ivylee",
+    category: "Work", time: "10:00", done: false, doneOn: null, demo: true, demoMethod: "ivylee",
+    ivyDay: todayKey(), ivyRank: 0, subtasks: [
+      { id: "demo-ivylee-s1", title: "Write the user problem", done: true },
+      { id: "demo-ivylee-s2", title: "Define the desired outcome", done: false },
+      { id: "demo-ivylee-s3", title: "List open questions for review", done: false },
+    ],
+  },
+];
+
+const demoMaintenanceRecords = () => [
+  {
+    id: "demo-preventive", title: "Office HVAC quarterly service", space: "maintenance", technique: "preventive",
+    category: "Equipment", assetType: "Equipment", time: "Anytime", done: false, doneOn: null,
+    demo: true, demoMethod: "preventive", priority: "Normal", status: "Scheduled",
+    location: "Head office · Roof", serial: "HVAC-004", manufacturer: "Carrier", model: "AquaSnap 30",
+    owner: "Facilities", technician: "Jamie Chen", vendor: "Northside HVAC",
+    lastService: shift(todayKey(), -76), nextDue: shift(todayKey(), 14), interval: "90 days", leadTime: "3 days",
+    notes: "Demo preventive record. Replace the sample asset and dates with your own.",
+    methodConfig: { frequency: "Quarterly", checklist: "Inspect filters, Check belts, Clean coils, Test thermostat", seasonal: "Before summer", trigger: "Every 90 days" },
+    subtasks: [
+      { id: "demo-preventive-s1", title: "Inspect filters", done: true },
+      { id: "demo-preventive-s2", title: "Check belts", done: false },
+      { id: "demo-preventive-s3", title: "Clean coils", done: false },
+    ],
+  },
+  {
+    id: "demo-condition", title: "Conveyor vibration check", space: "maintenance", technique: "condition",
+    category: "Equipment", assetType: "Equipment", time: "Anytime", done: false, doneOn: null,
+    demo: true, demoMethod: "condition", priority: "Critical", status: "In progress",
+    location: "Warehouse · Line 2", serial: "CV-212", manufacturer: "Siemens", model: "Drive 4",
+    owner: "Operations", technician: "Sam Rivera", vendor: "Industrial Controls",
+    lastService: shift(todayKey(), -18), nextDue: shift(todayKey(), -2), interval: "Weekly", leadTime: "1 day",
+    notes: "Demo condition-based record. Replace the sample readings and thresholds.",
+    methodConfig: { measurement: "Vibration", unit: "mm/s", threshold: "5.0 mm/s", currentReading: "5.8", inspectionFrequency: "Weekly", trigger: "Act when vibration exceeds 5.0 mm/s" },
+    subtasks: [
+      { id: "demo-condition-s1", title: "Measure vibration at each bearing", done: true },
+      { id: "demo-condition-s2", title: "Compare reading with threshold", done: false },
+      { id: "demo-condition-s3", title: "Inspect the drive alignment", done: false },
+    ],
+  },
+  {
+    id: "demo-corrective", title: "Warehouse door motor repair", space: "maintenance", technique: "corrective",
+    category: "Vehicle", assetType: "Vehicle", time: "Anytime", done: false, doneOn: null,
+    demo: true, demoMethod: "corrective", priority: "High", status: "In progress",
+    location: "Warehouse · Loading bay 4", serial: "DOOR-044", manufacturer: "Hormann", model: "Supramatic",
+    owner: "Facilities", technician: "Alex Morgan", vendor: "Bay Door Service",
+    lastService: shift(todayKey(), -240), nextDue: shift(todayKey(), -5), interval: "As needed", leadTime: "2 days",
+    notes: "Demo corrective record. Replace the sample failure and repair details.",
+    methodConfig: {
+      failureSymptom: "Door stops halfway and reports a motor overload.",
+      faultCode: "MOTOR-OVERLOAD", downtime: "Loading bay unavailable for 4 hours",
+      cause: "Suspected worn drive gear and blocked track.",
+      workaround: "Use the adjacent bay and keep the door isolated.",
+      repair: "Inspect drive gear, clear the track, replace worn parts.",
+      test: "Run five full open-close cycles without overload.",
+    },
+    subtasks: [
+      { id: "demo-corrective-s1", title: "Isolate and lock out the door", done: true },
+      { id: "demo-corrective-s2", title: "Inspect the drive gear and track", done: false },
+      { id: "demo-corrective-s3", title: "Replace worn parts and test", done: false },
+    ],
+  },
+];
+
 const starterTasks = () => [
   {
     id: "t1", title: "Finish the landing page wireframe", space: "project", technique: "waterfall", category: "Work", time: "11:00", done: false,
@@ -187,7 +272,7 @@ export function TaskHabitProvider({ children }) {
   useEffect(() => {
     const saved = read("daymark-tasks");
     const loadedTasks = (saved ?? starterTasks()).map(upgradeTask);
-    const demos = demoProjects();
+    const demos = [...demoProjects(), ...demoPersonalTasks(), ...demoMaintenanceRecords()];
     const missingDemos = demos.filter((demo) => !loadedTasks.some((task) => task.demoMethod === demo.demoMethod));
     setTasks([...loadedTasks, ...missingDemos]);
     setHabits((read("daymark-habits") ?? starterHabits()).map(upgradeHabit));
