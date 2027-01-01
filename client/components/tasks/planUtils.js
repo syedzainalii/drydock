@@ -42,10 +42,14 @@ export function plan1From(task) {
 
 export function ensurePlans(task) {
   if (Array.isArray(task.plans) && task.plans.length) {
+    const firstPlanId = task.plans[0]?.id ?? PLAN1_ID;
     return {
       plans: task.plans,
       migrationNeeded: !task.plansMigrated,
-      change: task.plansMigrated ? null : { plansMigrated: true },
+      change: task.plansMigrated ? null : {
+        plansMigrated: true,
+        subtasks: (task.subtasks ?? []).map((x) => (x.planId ? x : { ...x, planId: firstPlanId })),
+      },
     };
   }
   const plan = plan1From(task);
