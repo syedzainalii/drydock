@@ -40,7 +40,7 @@ export default function SprintTimeline({ task, data }) {
     const from = startOf(x) || dueOf(x);
     const to = dueOf(x) || startOf(x);
     const left = at(from);
-    const width = Math.max(0.8, ((days(from, to) + 1) / total) * 100);
+    const width = from === to ? Math.max(0.8, (1 / total) * 100) : Math.max(0.8, ((days(from, to) + 1) / total) * 100);
     const overdue = !x.done && dueOf(x) && dueOf(x) < data.today;
     return (
       <div key={x.id} className={s.lane}>

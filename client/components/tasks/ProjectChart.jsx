@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Maximize, Minus, Pencil, Plus } from "lucide-react";
+import { ArrowRight, Check, Expand, Minus, Pencil, Plus, Scan, X } from "lucide-react";
 import { fromKey, shift } from "../TaskHabitContext";
 import { generatedRaci } from "./projectUtils";
 import { priorityOf } from "./objectiveUtils";
@@ -53,6 +53,7 @@ export default function ProjectChart({ task, data, go }) {
   const [pickedId, setPickedId] = useState("");
   const [popup, setPopup] = useState(null);
   const [zoom, setZoom] = useState(null); // null fits the width
+  const [full, setFull] = useState(false);
   const [room, setRoom] = useState(900);
   const box = useRef(null);
   const graph = useMemo(() => relations(objectives), [objectives]);
@@ -62,6 +63,18 @@ export default function ProjectChart({ task, data, go }) {
     watch.observe(box.current);
     return () => watch.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!full) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const key = (e) => e.key === "Escape" && setFull(false);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", key);
+    };
+  }, [full]);
 
   const planOf = (x) => (plans.some((p) => p.id === x.planId) ? x.planId : plans[0]?.id ?? PLAN1_ID);
   const hueOf = (id) => HUES[Math.max(0, plans.findIndex((p) => p.id === id)) % HUES.length];
@@ -74,6 +87,11 @@ export default function ProjectChart({ task, data, go }) {
   const cols = Math.max(3, ...objectives.map((x) => (graph.depth.get(x.id) ?? 0) + 1));
   shown.forEach((plan) => {
     const mine = objectives.filter((x) => planOf(x) === plan.id);
+    if (!mine.length) {
+      lanes.push({ plan, top, height: 36, label: 0, done: 0, count: 0 });
+      top += 44;
+      return;
+    }
     const linked = mine.filter((x) => graph.before.get(x.id).length || graph.after.get(x.id).length);
     const loose = mine.filter((x) => !linked.includes(x));
     const used = {};
@@ -90,7 +108,7 @@ export default function ProjectChart({ task, data, go }) {
     top = bottom + 12;
   });
   const natural = 40 + cols * W + (cols - 1) * GX;
-  const height = Math.max(200, top);
+  const height = Math.max(40, top - (lanes.length ? 12 : 0));
   const scale = zoom ?? Math.max(0.65, Math.min(1, room / natural));
   const width = Math.max(natural, room / scale); // lanes always fill the map
 
@@ -157,7 +175,7 @@ export default function ProjectChart({ task, data, go }) {
         </div>
       </section>
 
-      <section className={s.map}>
+      <section className={s.map} data-full={full}>
         <header>
           <h3>Objective map</h3>
           <div className={s.chips}>
@@ -169,9 +187,11 @@ export default function ProjectChart({ task, data, go }) {
           </div>
           <div className={s.zoom}>
             <button type="button" aria-label="Zoom out" onClick={() => setZoom(Math.max(0.4, scale - 0.15))}><Minus size={15} /></button>
-            <button type="button" aria-label="Fit" onClick={() => setZoom(null)}><Maximize size={14} /></button>
+            <button type="button" aria-label="Fit" onClick={() => setZoom(null)}><Scan size={14} /></button>
             <button type="button" aria-label="Zoom in" onClick={() => setZoom(Math.min(1.6, scale + 0.15))}><Plus size={15} /></button>
+            <button type="button" aria-label="Open map full screen" onClick={() => setFull(true)}><Expand size={14} /></button>
           </div>
+          {full && <button type="button" className={s.closeFull} aria-label="Close full screen map" onClick={() => setFull(false)}><X size={18} /></button>}
         </header>
 
         <div className={s.body} data-open={Boolean(picked)}>
@@ -246,12 +266,13 @@ export default function ProjectChart({ task, data, go }) {
         </section>
         <section>
           <h3>Sprint goals</h3>
-          {plans.map((plan) => (
+          {plans.filter((plan) => plan.goals?.length).map((plan) => (
             <div key={plan.id} className={s.planGoals}>
               <b>{plan.name}</b>
               {plan.goals?.length ? <ul>{plan.goals.map((goal) => <li key={goal.id} data-done={goal.done}>{goal.text}</li>)}</ul> : <p>No goals set.</p>}
             </div>
           ))}
+          {!plans.some((plan) => plan.goals?.length) && <p>No goals set.</p>}
         </section>
         <section>
           <h3>Definition of done</h3>

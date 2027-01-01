@@ -66,7 +66,7 @@
 .reg i[data-role="I"] { background: var(--line); color: var(--ink); }
 .scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--sheet); }
 .matrix { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
-.matrix th, .matrix td { min-width: 92px; padding: 10px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; }
+.matrix th, .matrix td { min-width: 92px; padding: 10px 8px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); text-align: center; vertical-align: middle; overflow-wrap:anywhere; }
 .matrix thead th { font-weight: 600; }
 .matrix thead small { display: block; color: var(--muted); font-weight: 400; font-size: 0.7rem; }
 .matrix tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 130px; max-width: 200px; background: var(--sheet); text-align: left; font-weight: 500; overflow-wrap: anywhere; }
@@ -80,4 +80,14 @@
   .legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .riskGrid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-@media (max-width:799px) { .compactRow { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width:799px) {
+  .compactRow { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .scroll { overflow:visible; }
+  .matrix,.matrix tbody,.matrix tr,.matrix th,.matrix td { display:block; width:100%; min-width:0; }
+  .matrix thead { display:none; }
+  .matrix tr { margin-bottom:10px; border:1px solid var(--line); border-radius:14px; background:var(--sheet); overflow:hidden; }
+  .matrix tr>th:first-child { position:static; min-width:0; max-width:none; padding:12px; border-right:0; border-bottom:1px solid var(--line); background:var(--sheet); }
+  .matrix td { display:grid; grid-template-columns:minmax(105px,.45fr) minmax(0,.55fr); align-items:center; gap:8px; min-height:44px; border-right:0; text-align:left; }
+  .matrix td::before { content:attr(data-label); font-weight:600; overflow-wrap:anywhere; }
+  .matrix td>span,.matrix td>i,.matrix td>select { justify-self:start; }
+}

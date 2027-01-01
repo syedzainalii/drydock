@@ -13,6 +13,7 @@ import { Raci, Team } from "./TeamRaci";
 import { Risks } from "./RiskRegister";
 import dynamic from "next/dynamic";
 import { normalizeProject } from "./projectUtils";
+import { ensurePeopleSections, syncLegacyPeople } from "./peopleUtils";
 import s from "../Daymark.module.css";
 
 const ProjectForm = dynamic(() => import("./ProjectForm"), { ssr: false });
@@ -58,23 +59,40 @@ export default function ProjectWorkspace({ task, data, close }) {
       change.riskList = riskList;
       change.risks = "";
     }
-    const note = (task.notes || "").trim();
-    if (note) {
-      const noteList = task.noteList ?? [];
-      if (!noteList.some((x) => x.text === note && x.kind === "Note")) {
-        change.noteList = [{ id: Math.random().toString(36).slice(2, 9), at: data.today, kind: "Note", text: note, pinned: false }, ...noteList];
+    if (!task.notesMigrated) {
+      const note = (task.notes || "").trim();
+      if (note) {
+        const noteList = task.noteList ?? [];
+        if (!noteList.some((x) => x.text === note && x.kind === "Note")) {
+          change.noteList = [{ id: Math.random().toString(36).slice(2, 9), at: data.today, kind: "Note", text: note, pinned: false }, ...noteList];
+        }
+        change.notes = "";
       }
-      change.notes = "";
+      change.notesMigrated = true;
+    }
+    if (!task.peopleMigrated) {
+      const sections = ensurePeopleSections(task);
+      const team = sections.find((x) => x.key === "team");
+      const titles = { ...(task.jobTitles ?? {}) };
+      [task.methodConfig?.productOwner, task.methodConfig?.scrumMaster].filter(Boolean).forEach((name) => {
+        const clean = name.trim();
+        if (!team.people.includes(clean)) team.people.push(clean);
+        if (!titles[clean]) titles[clean] = clean === task.methodConfig?.productOwner ? "Product owner" : "Scrum master";
+      });
+      change.peopleSections = sections;
+      change.jobTitles = titles;
+      Object.assign(change, syncLegacyPeople(sections));
+      change.peopleMigrated = true;
     }
     if (Object.keys(change).length) data.updateProject(task.id, change);
-  }, [task.id, task.risks, task.riskList, task.notes, task.noteList, data.today]);
+  }, [task.id, task.risks, task.riskList, task.notes, task.noteList, task.notesMigrated, task.peopleMigrated, task.methodConfig, task.jobTitles, data.today]);
   const saveEdit = (project, phaseEntries) => {
     setSaveError("");
     try {
     const initial = normalizeProject(task, existingPhases);
     const fields = ["title", "outcome", "projectType", "priority", "visibility", "owner", "stakeholders", "team",
       "startDate", "endDate", "budget", "capacity", "economicBuffer", "timeBuffer", "status",
-      "successCriteria", "constraints", "risks", "notes", "raciData"];
+      "successCriteria", "constraints", "risks", "notes", "raciData", "raciHeadings", "peopleSections", "jobTitles", "shareholders", "budgetCurrency", "customChoices", "choiceLabels"];
     const change = {};
     const history = [];
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

@@ -7,6 +7,8 @@ import { generatedRaci } from "./projectUtils";
 import s from "./ProjectTabs.module.css";
 import Modal from "../common/Modal";
 import ObjectiveModal from "./ObjectiveModal";
+import { choiceOptions, addCustomChoice } from "./choiceUtils";
+import { allPeople } from "./peopleUtils";
 
 const names = (text) => (text || "").split(",").map((x) => x.trim()).filter(Boolean);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -15,7 +17,7 @@ const initials = (name) => name.split(/\s+/).map((w) => w[0]).join("").slice(0, 
 
 const startOf = (x) => x.startDate || x.startTime || "";
 const endOf = (x) => x.endDate || x.endTime || "";
-const crewOf = (task) => [...new Set([...names(task.owner), ...names(task.team), ...names(task.stakeholders)])];
+const crewOf = (task) => allPeople(task);
 const rowsOf = (task) => task.raciData ?? generatedRaci(task);
 const risksOf = (task) =>
   task.riskList ?? (task.risks || "").split(/[;,\n]/).map((x) => x.trim()).filter(Boolean)
@@ -436,10 +438,10 @@ export function Raci({ task, data }) {
 
 /* ---------- Notes: the captain's log ---------- */
 
-const kinds = ["Note", "Decision", "Meeting", "Problem"];
 
-export function Notes({ task, data, onEdit }) {
+export function Notes({ task, data }) {
   const [text, setText] = useState("");
+  const kinds = choiceOptions(task, "logKinds");
   const [kind, setKind] = useState(kinds[0]);
   const [popup, setPopup] = useState(false);
   const entries = task.noteList ?? [];
@@ -455,13 +457,6 @@ export function Notes({ task, data, onEdit }) {
 
   return (
     <div className={s.pt}>
-      <div className={`${s.card} ${s.goal}`}>
-        <div className={s.cardTop}>
-          <h2>Project note</h2>
-          <button type="button" className={s.plain} onClick={onEdit}><Pencil size={16} /> Edit project</button>
-        </div>
-        <p>{task.notes || "No project note added."}</p>
-      </div>
       <ol className={s.log}>
         {[...entries].sort((a, b) => b.pinned - a.pinned).map((n) => (
           <li key={n.id} className={s.card} data-pinned={n.pinned}>
@@ -479,6 +474,8 @@ export function Notes({ task, data, onEdit }) {
         <textarea rows={2} aria-label="New log entry" placeholder="What happened or was decided?" value={text} onChange={(e) => setText(e.target.value)} />
         <div className={s.pills}>
           {kinds.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
+          <button type="button" onClick={() => { const value = window.prompt("Add custom log entry type"); if (value?.trim()) data.updateProject(task.id, { customChoices: addCustomChoice(task, "logKinds", value.trim()) }); }}>+ Add custom</button>
+          <button type="button" onClick={() => { const customChoices = { ...(task.customChoices ?? {}) }; delete customChoices.logKinds; data.updateProject(task.id, { customChoices }); }}>Reset to default</button>
         </div>
         <button type="submit" className={s.solid}><Plus size={18} /> Add to log</button>
       </form></Modal>}

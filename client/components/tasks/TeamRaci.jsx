@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
 import Modal from "../common/Modal";
+import PeopleEditor from "./PeopleEditor";
+import { ensurePeopleSections, allPeople, savePeopleSections } from "./peopleUtils";
 
 const GROUPS = [
   { key: "owner", label: "Project manager", note: "Leads the project and is answerable for delivery" },
@@ -20,88 +22,27 @@ const everyone = (source) => [...new Set(GROUPS.flatMap((g) => names(source[g.ke
 const BLANK = { name: "", group: "team", title: "", old: null };
 
 export function Team({ task, data }) {
-  const [draft, setDraft] = useState(BLANK);
-  const [popup, setPopup] = useState(false);
-  const form = useRef(null);
-  const titles = task.jobTitles ?? {};
-
-  // Keeps plan items and the RACI matrix in step when someone is renamed or removed.
-  const commit = (next, from, to) => {
-    const change = { ...next, raci: names(next.team ?? task.team).length > 0 };
-    const gone = from && (from !== to) && !everyone({ ...task, ...next }).includes(from);
-    if (gone) {
-      const swap = (text) => names(text).map((n) => (n === from ? to : n)).filter(Boolean).join(", ");
-      change.subtasks = task.subtasks.map((x) => (x.owner === from ? { ...x, owner: to } : x));
-      if (task.raciData) {
-        change.raciData = task.raciData.map((r) => ({
-          ...r, responsible: swap(r.responsible), accountable: swap(r.accountable), consulted: swap(r.consulted), informed: swap(r.informed),
-        }));
-      }
+  const sections = ensurePeopleSections(task);
+  const save = (next, titles, rename) => {
+    const change = { ...savePeopleSections(task, next), jobTitles: titles };
+    if (rename?.oldName && rename.oldName !== rename.name) {
+      const swap = (text) => names(text).map((n) => (n === rename.oldName ? rename.name : n)).filter(Boolean).join(", ");
+      change.subtasks = task.subtasks.map((x) => (x.owner === rename.oldName ? { ...x, owner: rename.name } : x));
+      if (task.raciData) change.raciData = task.raciData.map((r) => ({
+        ...r, responsible: swap(r.responsible), accountable: swap(r.accountable), consulted: swap(r.consulted), informed: swap(r.informed),
+      }));
+    }
+    if (rename?.removedName) {
+      const remove = (text) => names(text).filter((n) => n !== rename.removedName).join(", ");
+      change.subtasks = task.subtasks.map((x) => (x.owner === rename.removedName ? { ...x, owner: "" } : x));
+      if (task.raciData) change.raciData = task.raciData.map((r) => ({
+        ...r, responsible: remove(r.responsible), accountable: remove(r.accountable), consulted: remove(r.consulted), informed: remove(r.informed),
+      }));
     }
     data.updateProject(task.id, change);
   };
-
-  const submit = (e) => {
-    e.preventDefault();
-    const name = draft.name.replaceAll(",", " ").trim();
-    if (!name) return;
-    const next = {};
-    const list = (key) => names(next[key] ?? task[key]);
-    if (draft.old) next[draft.old.group] = list(draft.old.group).filter((n) => n !== draft.old.name).join(", ");
-    next[draft.group] = (draft.group === "owner" ? [name] : [...new Set([...list(draft.group), name])]).join(", ");
-    next.jobTitles = { ...titles, [name]: draft.title.trim() };
-    commit(next, draft.old?.name, name);
-    setDraft(BLANK);
-    setPopup(false);
-  };
-
-  const edit = (name, group) => {
-    setDraft({ name, group, title: titles[name] ?? "", old: { name, group } });
-    setPopup(true);
-    form.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  };
-  const remove = (name, group) => {
-    if (!window.confirm(`Remove ${name}?`)) return;
-    commit({ [group]: names(task[group]).filter((n) => n !== name).join(", ") }, name, "");
-    setDraft(BLANK);
-    setPopup(false);
-  };
-
   return (
-    <div className={s.reg}>
-      {GROUPS.map((g) => (
-        <section key={g.key} className={s.group} data-role={g.key}>
-          <header>
-            <h2>{g.label} <span>{names(task[g.key]).length}</span></h2>
-            <small>{g.note}</small>
-          </header>
-          {names(task[g.key]).map((name) => {
-            const count = task.subtasks.filter((x) => x.owner === name).length;
-            return (
-              <div key={name} className={s.person}>
-                <i>{initials(name)}</i>
-                <span><b>{name}</b><small>{titles[name] || "Job title not set"} · {count} assigned {count === 1 ? "task" : "tasks"}</small></span>
-                <button type="button" aria-label={`Edit ${name} in ${g.label}`} onClick={() => edit(name, g.key)}><Pencil size={15} /></button>
-                <button type="button" aria-label={`Remove ${name} from ${g.label}`} onClick={() => remove(name, g.key)}><Trash2 size={15} /></button>
-              </div>
-            );
-          })}
-          {!names(task[g.key]).length && <p className={s.none}>No one added.</p>}
-        </section>
-      ))}
-      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add person</button>
-
-      {popup && <Modal title={draft.old ? "Edit person" : "Add a person"} onClose={() => setPopup(false)}><form ref={form} onSubmit={submit} className={s.form}>
-        <h2>{draft.old ? "Edit person" : "Add a person"}</h2>
-        <label className={s.wide}>Full name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
-        <label>Project role<select value={draft.group} onChange={(e) => setDraft({ ...draft, group: e.target.value })}>{GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</select></label>
-        <label>Job title<input value={draft.title} placeholder="e.g. QA engineer" onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
-        <div className={`${s.wide} ${s.actions}`}>
-          <button type="submit" className={s.solid}>{draft.old ? <Check size={16} /> : <Plus size={16} />} {draft.old ? "Save changes" : "Add person"}</button>
-          {draft.old && <button type="button" onClick={() => { setDraft(BLANK); setPopup(false); }}>Cancel</button>}
-        </div>
-      </form></Modal>}
-    </div>
+    <PeopleEditor sections={sections} jobTitles={task.jobTitles ?? {}} onChange={save} />
   );
 }
 
@@ -129,7 +70,7 @@ export function Raci({ task, data }) {
   const [editing, setEditing] = useState(false);
   const [work, setWork] = useState("");
   const [rowPopup, setRowPopup] = useState(false);
-  const crew = everyone(task);
+  const crew = allPeople(task);
   const real = (n) => crew.includes(n) || !PLACEHOLDERS.includes(n);
   const rows = rowsOf(task).map((r) => ({
     ...r, ...Object.fromEntries(Object.values(COLUMNS).map((k) => [k, names(r[k]).filter(real).join(", ")])),
@@ -190,7 +131,7 @@ export function Raci({ task, data }) {
                   {people.map((p) => {
                     const role = roleOf(row, p);
                     return (
-                      <td key={p}>
+                      <td key={p} data-label={p}>
                         {editing ? (
                           <select aria-label={`${p} on ${row.work}`} value={role} onChange={(e) => assign(i, p, e.target.value)}>
                             {!["", "R", "A", "RA", "C", "I"].includes(role) && <option value={role}>{role}</option>}

@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { Check, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
 import Modal from "../common/Modal";
+import { allPeople } from "./peopleUtils";
+import { choiceLabel } from "./choiceUtils";
 
 const LEVELS = ["", "Low", "Medium", "High"];
 const BLANK = { text: "", chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "" };
@@ -15,7 +17,7 @@ const rate = (r) => (r.chance * r.impact >= 6 ? "High" : r.chance * r.impact >= 
 export function Risks({ task, data }) {
   const risks = task.riskList ?? (task.risks || "").split(/[;,\n]/).map((x) => x.trim()).filter(Boolean)
     .map((text, i) => ({ id: `setup-${i}`, text, chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "", closed: false }));
-  const people = [...new Set([...names(task.owner), ...names(task.team), ...names(task.stakeholders), ...names(task.shareholders)])];
+  const people = allPeople(task);
   const [draft, setDraft] = useState(BLANK);
   const [popup, setPopup] = useState(false);
   const [cell, setCell] = useState("");
@@ -81,8 +83,8 @@ export function Risks({ task, data }) {
           </header>
           {r.itemId && <p className={s.objective}><small>Objective</small>{task.subtasks.find((x) => x.id === r.itemId)?.title || "Deleted objective"}</p>}
           <div className={s.compactRow}>
-            <div><small>Likelihood</small><b>{LEVELS[r.chance]}</b></div>
-            <div><small>Impact</small><b>{LEVELS[r.impact]}</b></div>
+            <div><small>Likelihood</small><b>{choiceLabel(task, "riskLevels", r.chance)}</b></div>
+            <div><small>Impact</small><b>{choiceLabel(task, "riskLevels", r.impact)}</b></div>
             {r.owner && <div><small>Owner</small><b>{r.owner}</b></div>}
             {r.delayImpact && <div><small>Potential delay</small><b>{r.delayImpact}</b></div>}
             {r.budgetImpact && <div><small>Budget increase</small><b>{r.budgetImpact}</b></div>}
@@ -105,8 +107,8 @@ export function Risks({ task, data }) {
         <label className={s.wide}>Risk event
           <input value={draft.text} onChange={(e) => set("text", e.target.value)} placeholder="What could increase the budget or delay the task?" />
         </label>
-        <label>Likelihood<select value={draft.chance} onChange={(e) => set("chance", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{LEVELS[n]}</option>)}</select></label>
-        <label>Impact<select value={draft.impact} onChange={(e) => set("impact", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{LEVELS[n]}</option>)}</select></label>
+        <label>Likelihood<select value={draft.chance} onChange={(e) => set("chance", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{choiceLabel(task, "riskLevels", n)}</option>)}</select></label>
+        <label>Impact<select value={draft.impact} onChange={(e) => set("impact", Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>{choiceLabel(task, "riskLevels", n)}</option>)}</select></label>
         <label className={s.wide}>Risk owner<select value={draft.owner} onChange={(e) => set("owner", e.target.value)}>
           <option value="">Unassigned</option>
           {people.map((p) => <option key={p}>{p}</option>)}

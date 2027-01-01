@@ -9,6 +9,7 @@ import SprintHeader from "./SprintHeader";
 import { priorityOf } from "./objectiveUtils";
 import Modal from "../common/Modal";
 import GoalModal from "./GoalModal";
+import { allPeople } from "./peopleUtils";
 import ObjectiveModal from "./ObjectiveModal";
 import { ensurePlans, newPlan, PLAN1_ID, defaultStageList } from "./planUtils";
 
@@ -73,7 +74,7 @@ export default function ScrumRegatta({ task, data }) {
   const inSprint = stories.filter((x) => x.sprint === sprint.number);
   // Finished stories from earlier sprints leave the backlog.
   const backlog = stories.filter((x) => x.sprint !== sprint.number && !x.done);
-  const people = [...new Set([...names(task.owner), ...names(task.team)])];
+  const people = allPeople(task);
   const past = sprint.history.slice(-3);
   const velocity = past.length ? Math.round(past.reduce((n, h) => n + (h.completedObjectives ?? h.completed), 0) / past.length) : null;
 

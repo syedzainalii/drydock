@@ -5,6 +5,8 @@ import { Link2, Search } from "lucide-react";
 import Modal from "../common/Modal";
 import { PRIORITIES, priorityOf } from "./objectiveUtils";
 import { ensurePlans, PLAN1_ID } from "./planUtils";
+import { allPeople } from "./peopleUtils";
+import { choiceLabel } from "./choiceUtils";
 import s from "./ObjectiveModal.module.css";
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -26,7 +28,7 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
   });
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const people = [...new Set([...names(task.owner), ...names(task.team), ...names(task.stakeholders), ...names(task.shareholders)])];
+  const people = allPeople(task);
   const assigned = objective?.owner && !people.includes(objective.owner) ? [objective.owner] : [];
   const other = task.subtasks.filter((x) => x.id !== objective?.id);
   const plans = ensurePlans(task).plans;
@@ -99,7 +101,7 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
     }>
       <div className={s.form}>
         <section><h3>What needs to be done</h3><label>Objective title<input value={draft.title} onChange={(e) => set("title", e.target.value)} /></label><label>Acceptance criteria<textarea rows={3} value={draft.acceptance} onChange={(e) => set("acceptance", e.target.value)} /></label><label>Start date<input type="date" value={draft.startDate} onChange={(e) => set("startDate", e.target.value)} /></label><label>Due date<input type="date" min={draft.startDate || undefined} value={draft.dueDate} onChange={(e) => set("dueDate", e.target.value)} /></label></section>
-        <section><h3>Priority and owner</h3><div className={s.priorities}>{PRIORITIES.map((p) => <button key={p} type="button" aria-pressed={draft.priority === p} data-priority={p} onClick={() => set("priority", p)}>{p}</button>)}</div><label>Assignee<select value={draft.owner} onChange={(e) => set("owner", e.target.value)}><option value="">Unassigned</option>{[...assigned, ...people].map((p) => <option key={p}>{p}</option>)}</select></label>{!people.length && <button type="button" onClick={() => { window.dispatchEvent(new Event("open-project-team")); onClose(); }}>Add person</button>}</section>
+        <section><h3>Priority and owner</h3><div className={s.priorities}>{PRIORITIES.map((p) => <button key={p} type="button" aria-pressed={draft.priority === p} data-priority={p} onClick={() => set("priority", p)}>{choiceLabel(task, "objectivePriority", p)}</button>)}</div><label>Assignee<select value={draft.owner} onChange={(e) => set("owner", e.target.value)}><option value="">Unassigned</option>{[...assigned, ...people].map((p) => <option key={p}>{p}</option>)}</select></label>{!people.length && <button type="button" onClick={() => { window.dispatchEvent(new Event("open-project-team")); onClose(); }}>Add person</button>}</section>
         <section><h3>Order of work</h3><p>Press a link when this objective must be done after that one.</p>
           {other.length > 6 && <label className={s.search}><Search size={16} /><input aria-label="Search objectives" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search objectives" /></label>}
           <div className={s.links}>{plans.map((plan) => {

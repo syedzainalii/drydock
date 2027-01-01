@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { techniques } from "./techniques";
 import { generatedRaci, methodDefaults, normalizeProject } from "./projectUtils";
+import Modal from "../common/Modal";
+import PeopleEditor from "./PeopleEditor";
+import { ensurePeopleSections, syncLegacyPeople } from "./peopleUtils";
+import { choiceOptions, choiceLabel, addCustomChoice } from "./choiceUtils";
 import s from "../Daymark.module.css";
 
 const methods = techniques.project;
-const projectTypes = ["Software", "Marketing", "Operations", "Construction", "Event", "Research", "Personal"];
-const statuses = ["Planning", "Active", "On hold", "Completed"];
-const priorities = ["Low", "Normal", "High", "Critical"];
+const DEFAULT_RACI_HEADINGS = ["Work / decision", "Responsible", "Accountable", "Consulted", "Informed"];
 export { generatedRaci, methodDefaults, normalizeProject };
 
 const stepTitles = ["Foundation", "People", "Schedule & budget", "Success & risk", "RACI"];
@@ -22,6 +24,35 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [headingPopup, setHeadingPopup] = useState(false);
+  const [headingDraft, setHeadingDraft] = useState(project.raciHeadings ?? DEFAULT_RACI_HEADINGS);
+  const peopleSections = ensurePeopleSections(project);
+  const projectTypes = choiceOptions(project, "projectTypes");
+  const statuses = ["Planning", "Active", "On hold", "Completed"];
+  const priorities = ["Low", "Normal", "High", "Critical"];
+  const addChoice = (key, label) => {
+    const value = window.prompt(`Add custom ${label}`);
+    if (!value?.trim()) return;
+    set("customChoices", addCustomChoice(project, key, value.trim()));
+  };
+  const resetChoice = (key) => {
+    const customChoices = { ...(project.customChoices ?? {}) };
+    delete customChoices[key];
+    set("customChoices", customChoices);
+  };
+  const renameLabel = (key, value) => {
+    const current = choiceLabel(project, key, value);
+    const next = window.prompt(`Label for ${value}`, current);
+    if (next?.trim()) set("choiceLabels", { ...(project.choiceLabels ?? {}), [key]: { ...(project.choiceLabels?.[key] ?? {}), [value]: next.trim() } });
+  };
+  const renameAllLabels = (key, values) => {
+    const labels = { ...(project.choiceLabels?.[key] ?? {}) };
+    values.forEach((value) => {
+      const next = window.prompt(`Label for ${value}`, choiceLabel(project, key, value));
+      if (next?.trim()) labels[value] = next.trim();
+    });
+    set("choiceLabels", { ...(project.choiceLabels ?? {}), [key]: labels });
+  };
   const [phaseEntries, setPhaseEntries] = useState(
     existingPhaseNames?.map((name, oldIndex) => ({ name, oldIndex })) ?? [],
   );
@@ -53,6 +84,7 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
     setProject((old) => ({ ...old, methodConfig: { ...old.methodConfig, [key]: value } }));
     setErrors((old) => ({ ...old, [key]: undefined }));
   };
+  const setPeople = (sections, titles = project.jobTitles ?? {}) => setProject((old) => ({ ...old, peopleSections: sections, jobTitles: titles, ...syncLegacyPeople(sections) }));
   const next = () => setStep((x) => Math.min(3, x + 1));
   const back = () => setStep((x) => Math.max(0, x - 1));
   const requestClose = () => {
@@ -189,22 +221,22 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
               <textarea aria-invalid={Boolean(errors.outcome)} aria-describedby={errors.outcome ? "project-outcome-error" : undefined} rows={3} value={project.outcome} onChange={(e) => set("outcome", e.target.value)} placeholder="What changes when this project succeeds?" />
               {errors.outcome && <small id="project-outcome-error" className={s.fieldError}>{errors.outcome}</small>}
             </label>
-            <label>Project type<select value={project.projectType} onChange={(e) => set("projectType", e.target.value)}>{projectTypes.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label>Project type<select value={project.projectType} onChange={(e) => set("projectType", e.target.value)}>{projectTypes.map((x) => <option key={x}>{x}</option>)}</select><button type="button" onClick={() => addChoice("projectTypes", "project type")}>+ Add custom</button><button type="button" onClick={() => resetChoice("projectTypes")}>Reset to default</button></label>
             <label>Delivery method
               {isEdit ? <>
                 <input readOnly value={methodName} className={s.readOnly} />
                 <small className={s.fieldHint}>Delivery method is read-only in edit mode.</small>
               </> : <select value={project.method} onChange={(e) => setMethod(e.target.value)}>{methods.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>}
             </label>
-            <label>Priority<select value={project.priority} onChange={(e) => set("priority", e.target.value)}>{priorities.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label>Priority<select value={project.priority} onChange={(e) => set("priority", e.target.value)}>{priorities.map((x) => <option key={x}>{choiceLabel(project, "projectPriority", x)}</option>)}</select><button type="button" onClick={() => renameLabel("projectPriority", project.priority)}>Rename label</button><button type="button" onClick={() => set("choiceLabels", { ...(project.choiceLabels ?? {}), projectPriority: {} })}>Reset to default</button></label>
             <label>Visibility<select value={project.visibility} onChange={(e) => set("visibility", e.target.value)}><option>Private</option><option>Team</option><option>Organization</option></select></label>
+            <div className={s.full}><button type="button" onClick={() => renameAllLabels("objectivePriority", ["Urgent", "High", "Medium", "Low"])}>Rename objective priority labels</button><button type="button" onClick={() => set("choiceLabels", { ...(project.choiceLabels ?? {}), objectivePriority: {} })}>Reset objective priorities</button></div>
+            <div className={s.full}><button type="button" onClick={() => renameAllLabels("riskLevels", [1, 2, 3])}>Rename risk level labels</button><button type="button" onClick={() => set("choiceLabels", { ...(project.choiceLabels ?? {}), riskLevels: {} })}>Reset risk levels</button></div>
           </div>
         )}
         {step === 1 && (
           <div className={s.setupGrid}>
-            <label className={s.full}>Project owner<input value={project.owner} onChange={(e) => set("owner", e.target.value)} placeholder="Who is accountable?" /></label>
-            <label className={s.full}>Team members<textarea rows={2} value={project.team} onChange={(e) => set("team", e.target.value)} placeholder="Names or roles, separated by commas" /></label>
-            <label className={s.full}>Stakeholders<textarea rows={2} value={project.stakeholders} onChange={(e) => set("stakeholders", e.target.value)} placeholder="Who needs updates or approval?" /></label>
+            <div className={s.full}><PeopleEditor sections={peopleSections} jobTitles={project.jobTitles ?? {}} onChange={setPeople} /></div>
           </div>
         )}
         {step === 2 && (
@@ -214,11 +246,12 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
               <input type="date" aria-invalid={Boolean(errors.endDate)} aria-describedby={errors.endDate ? "project-end-error" : undefined} value={project.endDate} onChange={(e) => set("endDate", e.target.value)} />
               {errors.endDate && <small id="project-end-error" className={s.fieldError}>{errors.endDate}</small>}
             </label>
-            <label>Budget<input value={project.budget} onChange={(e) => set("budget", e.target.value)} placeholder="e.g. $10,000" /></label>
+            <label>Budget<select value={project.budgetCurrency} onChange={(e) => set("budgetCurrency", e.target.value)}>{choiceOptions(project, "currencies").map((x) => <option key={x}>{x}</option>)}</select><button type="button" onClick={() => addChoice("currencies", "budget currency")}>+ Add custom</button><button type="button" onClick={() => resetChoice("currencies")}>Reset to default</button></label>
+            <label>Budget amount<input value={project.budget} onChange={(e) => set("budget", e.target.value)} placeholder="e.g. 10,000" /></label>
             <label>Capacity<input value={project.capacity} onChange={(e) => set("capacity", e.target.value)} placeholder="e.g. 40 hours" /></label>
             <label>Economic buffer<input value={project.economicBuffer} onChange={(e) => set("economicBuffer", e.target.value)} placeholder="e.g. $1,000 or 10%" /></label>
             <label>Time buffer<input value={project.timeBuffer} onChange={(e) => set("timeBuffer", e.target.value)} placeholder="e.g. 3 days or 1 week" /></label>
-            <label>Status<select value={project.status} onChange={(e) => set("status", e.target.value)}>{statuses.map((x) => <option key={x}>{x}</option>)}</select></label>
+            <label>Status<select value={project.status} onChange={(e) => set("status", e.target.value)}>{statuses.map((x) => <option key={x}>{choiceLabel(project, "status", x)}</option>)}</select><button type="button" onClick={() => renameLabel("status", project.status)}>Rename label</button><button type="button" onClick={() => set("choiceLabels", { ...(project.choiceLabels ?? {}), status: {} })}>Reset to default</button></label>
           </div>
         )}
         {step === 3 && (
@@ -245,13 +278,11 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
               <label>Release target<input type="date" value={project.methodConfig.releaseTarget} onChange={(e) => setConfig("releaseTarget", e.target.value)} /></label>
             </>}
             {project.method === "scrum" && <>
-              <label>Sprint length<select value={project.methodConfig.sprintLength} onChange={(e) => setConfig("sprintLength", e.target.value)}><option>1 week</option><option>2 weeks</option><option>3 weeks</option><option>4 weeks</option></select></label>
-              <label>Product owner<input value={project.methodConfig.productOwner} onChange={(e) => setConfig("productOwner", e.target.value)} placeholder="Product owner" /></label>
-              <label>Scrum master<input value={project.methodConfig.scrumMaster} onChange={(e) => setConfig("scrumMaster", e.target.value)} placeholder="Scrum master" /></label>
+              <label>Sprint length<select value={project.methodConfig.sprintLength} onChange={(e) => setConfig("sprintLength", e.target.value)}>{choiceOptions(project, "sprintLengths").map((x) => <option key={x}>{x}</option>)}</select><button type="button" onClick={() => addChoice("sprintLengths", "sprint length")}>+ Add custom</button><button type="button" onClick={() => resetChoice("sprintLengths")}>Reset to default</button></label>
               <label className={s.full}>Definition of done<textarea rows={2} value={project.methodConfig.definitionOfDone} onChange={(e) => setConfig("definitionOfDone", e.target.value)} placeholder="When is work truly finished?" /></label>
             </>}
             {project.method === "apf" && <>
-              <label>Cycle length<select value={project.methodConfig.cycleLength} onChange={(e) => setConfig("cycleLength", e.target.value)}><option>1 week</option><option>2 weeks</option><option>1 month</option></select></label>
+              <label>Cycle length<select value={project.methodConfig.cycleLength} onChange={(e) => setConfig("cycleLength", e.target.value)}>{choiceOptions(project, "cycleLengths").map((x) => <option key={x}>{x}</option>)}</select><button type="button" onClick={() => addChoice("cycleLengths", "cycle length")}>+ Add custom</button><button type="button" onClick={() => resetChoice("cycleLengths")}>Reset to default</button></label>
               <label>Decision gate<input value={project.methodConfig.decisionGate} onChange={(e) => setConfig("decisionGate", e.target.value)} placeholder="When do we decide to continue?" /></label>
               <label className={s.full}>Hypothesis<textarea rows={2} value={project.methodConfig.hypothesis} onChange={(e) => setConfig("hypothesis", e.target.value)} placeholder="What do we believe will work?" /></label>
               <label className={s.full}>Experiment<textarea rows={2} value={project.methodConfig.experiment} onChange={(e) => setConfig("experiment", e.target.value)} placeholder="What will we test this cycle?" /></label>
@@ -266,7 +297,7 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
             </>}
             {project.method === "kanban" && <>
               <label>WIP limit<input type="number" min="1" value={project.methodConfig.wipLimit} onChange={(e) => setConfig("wipLimit", e.target.value)} /></label>
-              <label>Review cadence<select value={project.methodConfig.cadence} onChange={(e) => setConfig("cadence", e.target.value)}><option>Daily</option><option>Weekly</option><option>Biweekly</option></select></label>
+              <label>Review cadence<select value={project.methodConfig.cadence} onChange={(e) => setConfig("cadence", e.target.value)}>{choiceOptions(project, "reviewCadences").map((x) => <option key={x}>{x}</option>)}</select><button type="button" onClick={() => addChoice("reviewCadences", "review cadence")}>+ Add custom</button><button type="button" onClick={() => resetChoice("reviewCadences")}>Reset to default</button></label>
               <label className={s.full}>Flow columns<input value={project.methodConfig.flowColumns} onChange={(e) => setConfig("flowColumns", e.target.value)} placeholder="Comma-separated workflow columns" /></label>
               <label>Cycle-time goal<input value={project.methodConfig.cycleTimeGoal} onChange={(e) => setConfig("cycleTimeGoal", e.target.value)} placeholder="e.g. 5 days" /></label>
               <label>Bottleneck<textarea rows={2} value={project.methodConfig.bottleneck} onChange={(e) => setConfig("bottleneck", e.target.value)} placeholder="Known flow constraint" /></label>
@@ -276,9 +307,10 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
         {step === 4 && (
           <div className={s.raciEditor}>
             <p className={s.fieldHint}>Assign people or roles to each work/decision row. Leave a cell blank when no one is assigned.</p>
+            <button type="button" className={s.danger} onClick={() => { setHeadingDraft(project.raciHeadings ?? DEFAULT_RACI_HEADINGS); setHeadingPopup(true); }}>Edit headings</button>
             <div className={s.raciEditorTable}>
               <table className={s.raci}>
-                <thead><tr><th>Work / decision</th><th>Responsible</th><th>Accountable</th><th>Consulted</th><th>Informed</th><th><span className={s.srOnly}>Actions</span></th></tr></thead>
+                <thead><tr>{(project.raciHeadings ?? DEFAULT_RACI_HEADINGS).map((label, i) => <th key={i}>{label}</th>)}<th><span className={s.srOnly}>Actions</span></th></tr></thead>
                 <tbody>
                   {project.raciData.map((row, i) => (
                     <tr key={i}>
@@ -307,6 +339,7 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
           </div>
         </div>
       </form>
+      {headingPopup && <Modal title="Edit RACI headings" onClose={() => setHeadingPopup(false)} footer={<><button type="button" onClick={() => setHeadingDraft([...DEFAULT_RACI_HEADINGS])}>Reset to default</button><button type="button" onClick={() => setHeadingPopup(false)}>Cancel</button><button type="button" onClick={() => { set("raciHeadings", headingDraft.map((x, i) => x.trim() || DEFAULT_RACI_HEADINGS[i])); setHeadingPopup(false); }}>Save</button></>}><div className={s.raciHeadings}>{headingDraft.map((label, i) => <label key={i}>{DEFAULT_RACI_HEADINGS[i]}<input value={label} onChange={(e) => setHeadingDraft(headingDraft.map((x, j) => (j === i ? e.target.value : x)))} /></label>)}</div></Modal>}
       {confirmDiscard && (
         <div ref={confirm} className={s.discardConfirm} role="alertdialog" aria-modal="true" aria-labelledby="discard-title">
           <h3 id="discard-title">Discard unsaved changes?</h3>
