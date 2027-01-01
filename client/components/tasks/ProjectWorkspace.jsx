@@ -15,6 +15,8 @@ import dynamic from "next/dynamic";
 import { normalizeProject } from "./projectUtils";
 import { ensurePeopleSections, syncLegacyPeople } from "./peopleUtils";
 import s from "../Daymark.module.css";
+import SideRail from "./SideRail";
+import r from "./SideRail.module.css";
 
 const ProjectForm = dynamic(() => import("./ProjectForm"), { ssr: false });
 
@@ -36,6 +38,12 @@ export default function ProjectWorkspace({ task, data, close }) {
     ? tabs.filter(([id]) => id !== "plan").map((x) => (x[0] === "method" ? ["method", "Sprint", x[2]] : x))
     : tabs;
   const current = shownTabs.find((x) => x[0] === tab);
+  const openRisks = (task.riskList ?? []).filter((x) => !x.closed);
+  // Small counts on the rail; orange means it needs a look.
+  const badges = {
+    method: { count: task.subtasks.length - done },
+    risks: { count: openRisks.length, alert: openRisks.some((x) => x.chance * x.impact >= 6) },
+  };
   const go = (id) => setTab(isScrum && id === "plan" ? "method" : id);
   const config = task.methodConfig ?? {};
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
@@ -177,9 +185,9 @@ export default function ProjectWorkspace({ task, data, close }) {
           <Porthole done={done} total={task.subtasks.length || 1} />
         </div>
       </Header>
-      <div className={s.projectTabs} role="tablist">
-        {shownTabs.map(([id, name, Icon]) => <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}><Icon size={17} />{name}</button>)}
-      </div>
+      <div className={r.layout} data-wide>
+        <SideRail label="Sections" current={tab} onPick={setTab} items={shownTabs.map(([id, name, icon]) => ({ id, name, icon, ...badges[id] }))} />
+        <div className={r.content}>
         <section className={s.projectWorkspace} data-wide>
         {tab === "overview" && <ProjectChart task={task} data={data} go={go} />}
         {tab === "method" && task.technique === "waterfall" && (
@@ -218,6 +226,8 @@ export default function ProjectWorkspace({ task, data, close }) {
         {tab === "raci" && <Raci task={task} data={data} />}
         {tab === "notes" && <Notes task={task} data={data} onEdit={() => setEdit(true)} />}
       </section>
+       </div>
+      </div>
       <p className={s.hint}>{current?.[1]} · {percent}% complete · {task.subtasks.length} {isScrum ? "stories" : "plan items"}</p>
       {edit && <ProjectForm
         mode="edit"

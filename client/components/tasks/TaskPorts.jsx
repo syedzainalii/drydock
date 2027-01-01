@@ -7,7 +7,9 @@ import HistoryPanel from "./HistoryPanel";
 import PersonalTasks from "./PersonalTasks";
 import TaskDetail from "./TaskDetail";
 import s from "../Daymark.module.css";
-import { FolderKanban, History, ShipWheel, User, Wrench, X } from "lucide-react";
+import { FolderKanban, History, User, Wrench } from "lucide-react";
+import SideRail from "./SideRail";
+import r from "./SideRail.module.css";
 import { TodoSkeleton } from "../Skeleton";
 
 const MaintenanceTasks = dynamic(() => import("./MaintenanceTasks"), { ssr: false });
@@ -17,7 +19,7 @@ const ProjectWorkspace = dynamic(() => import("./ProjectWorkspace"), { ssr: fals
 
 const ports = [
   { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
-  { id: "project", name: "Project Goals", note: "Bigger voyages", icon: FolderKanban, Screen: ProjectGoals },
+  { id: "project", name: "Projects", note: "Bigger voyages", icon: FolderKanban, Screen: ProjectGoals },
   { id: "maintenance", name: "Maintenance", note: "Care and repairs", icon: Wrench, Screen: MaintenanceTasks },
 ];
 
@@ -32,7 +34,6 @@ const remember = (id) => {
 export default function TaskPorts({ data }) {
   const [openId, close] = useDetail();
   const [space, setSpace] = useState(null); // null: still reading the saved choice
-  const [helm, setHelm] = useState(false);
   const [history, setHistory] = useState(false);
   const task = data.tasks.find((t) => t.id === openId);
 
@@ -55,7 +56,6 @@ export default function TaskPorts({ data }) {
 
   const choose = (id) => {
     setSpace(id);
-    setHelm(false);
     remember(id);
     window.scrollTo(0, 0);
   };
@@ -68,48 +68,25 @@ export default function TaskPorts({ data }) {
   if (space === null) return <TodoSkeleton />;
 
   const current = ports.find((p) => p.id === space);
-  const open = helm || !current;
+  const items = ports.map((p) => ({ ...p, count: data.tasks.filter((t) => t.space === p.id && !t.done).length }));
 
   return (
-    <>
-      {current && (
-        <>
-          <div className={s.helmRow}>
-            <button type="button" className={s.helm} onClick={() => setHelm(true)} aria-haspopup="dialog">
-              <ShipWheel size={22} />
-              <span>Switch category</span>
-            </button>
-            <button type="button" className={s.historyButton} onClick={() => setHistory(true)} aria-haspopup="dialog" aria-label="History" title="History">
-              <History size={20} />
-            </button>
+    <div className={r.layout} data-wide>
+      <SideRail label="Harbours" items={items} current={space} onPick={choose} footer={{ name: "History", icon: History, onClick: () => setHistory(true) }} />
+      <div className={r.content}>
+        {current ? <current.Screen key={current.id} data={data} /> : (
+          <div className={s.chooser}>
+            <h2>Where are we sailing?</h2>
+            {items.map(({ id, name, note, icon: Icon, count }) => (
+              <button key={id} type="button" className={s.port} onClick={() => choose(id)}>
+                <Icon size={24} />
+                <span><b>{name}</b><small>{note} · {count} open</small></span>
+              </button>
+            ))}
           </div>
-          <current.Screen key={current.id} data={data} />
-        </>
-      )}
-
-            {history && <HistoryPanel entries={data.log.tasks} today={data.today} onClose={() => setHistory(false)} />}
-
-      {open && (
-        <div
-          className={current ? s.chartTable : s.chooser}
-          role={current ? "dialog" : undefined}
-          aria-modal={current ? true : undefined}
-          aria-label="Choose a task category"
-          onKeyDown={(e) => e.key === "Escape" && setHelm(false)}
-        >
-          <ShipWheel className={s.bigWheel} size={110} strokeWidth={1.2} aria-hidden="true" />
-          <h2>Where are we sailing?</h2>
-          {ports.map(({ id, name, note, icon: Icon }) => (
-            <button key={id} type="button" className={s.port} aria-current={space === id} autoFocus={space === id} onClick={() => choose(id)}>
-              <Icon size={24} />
-              <span><b>{name}</b><small>{note} · {data.tasks.filter((t) => t.space === id && !t.done).length} open</small></span>
-            </button>
-          ))}
-          {current && (
-            <button type="button" className={s.back} onClick={() => setHelm(false)}><X size={18} /> Close</button>
-          )}
-        </div>
-      )}
-    </>
+        )}
+      </div>
+      {history && <HistoryPanel entries={data.log.tasks} today={data.today} onClose={() => setHistory(false)} />}
+    </div>
   );
 }
