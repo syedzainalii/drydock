@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Anchor, Bell, Check, ChevronLeft, ChevronRight, Compass, Flag, Package, Pencil, Plus, RotateCcw, Sailboat, Trash2, Trophy } from "lucide-react";
 import { fromKey, shift } from "../TaskHabitContext";
 import s from "./Scrum.module.css";
@@ -8,6 +8,7 @@ import SprintPlanner from "./SprintPlanner";
 import { priorityOf } from "./objectiveUtils";
 import Modal from "../common/Modal";
 import ObjectiveModal from "./ObjectiveModal";
+import { ensurePlans, newPlan, PLAN1_ID } from "./planUtils";
 
 const COLUMNS = [["todo", "To do"], ["doing", "In progress"], ["review", "In review"], ["done", "Done"]];
 const POINTS = [1, 2, 3, 5, 8, 13];
@@ -36,18 +37,35 @@ const pts = (list) => list.reduce((n, x) => n + (Number(x.points) || 0), 0);
 
 export default function ScrumRegatta({ task, data }) {
   const config = task.methodConfig ?? {};
-  const sprint = { ...START, goal: config.sprintGoal ?? "", ...task.scrum,
-    capacity: task.scrum?.capacityObjectives ? task.scrum.capacity : 8 };
+  const ensured = ensurePlans(task);
+  const plans = ensured.plans;
+  const [selectedPlanId, setSelectedPlanId] = useState(plans[0]?.id ?? PLAN1_ID);
+  const migrationStarted = useRef(false);
+  useEffect(() => {
+    if (ensured.migrationNeeded && !migrationStarted.current) {
+      migrationStarted.current = true;
+      data.updateProject(task.id, ensured.change);
+    }
+  }, [task.id, ensured.migrationNeeded, task.plansMigrated]);
+  useEffect(() => {
+    if (!plans.some((x) => x.id === selectedPlanId)) setSelectedPlanId(plans[0]?.id ?? PLAN1_ID);
+  }, [plans, selectedPlanId]);
+  const selectedPlan = plans.find((x) => x.id === selectedPlanId) ?? plans[0] ?? ensurePlans(task).plans[0];
+  const sprint = { ...START, goal: config.sprintGoal ?? "", ...selectedPlan,
+    capacity: selectedPlan.capacityObjectives ? selectedPlan.capacity : 8,
+    standups: selectedPlan.checkins ?? selectedPlan.standups ?? [] };
   const [view, setView] = useState(null);
   const [goalPopup, setGoalPopup] = useState(false);
   const [donePopup, setDonePopup] = useState(false);
   const [editSprintPopup, setEditSprintPopup] = useState(false);
   const [stagePopup, setStagePopup] = useState(false);
-  const [stageNames, setStageNames] = useState(task.scrum?.stageNames ?? DEFAULT_STAGE_NAMES);
+  const [editPlanPopup, setEditPlanPopup] = useState(false);
+  const [stageNames, setStageNames] = useState(selectedPlan.stageNames ?? DEFAULT_STAGE_NAMES);
+  useEffect(() => setStageNames(selectedPlan.stageNames ?? DEFAULT_STAGE_NAMES), [selectedPlan.id, selectedPlan.stageNames]);
   const stage = view ?? STAGE_OF[sprint.phase];
   const reached = STAGES.findIndex(([id]) => id === STAGE_OF[sprint.phase]);
 
-  const stories = task.subtasks;
+  const stories = task.subtasks.filter((x) => x.planId ? x.planId === selectedPlan.id : selectedPlan.id === PLAN1_ID);
   const inSprint = stories.filter((x) => x.sprint === sprint.number);
   // Finished stories from earlier sprints leave the backlog.
   const backlog = stories.filter((x) => x.sprint !== sprint.number && !x.done);
@@ -56,8 +74,11 @@ export default function ScrumRegatta({ task, data }) {
   const velocity = past.length ? Math.round(past.reduce((n, h) => n + (h.completedObjectives ?? h.completed), 0) / past.length) : null;
 
   const save = (scrum, subtasks) =>
-    data.updateProject(task.id, { scrum: { ...sprint, ...scrum }, ...(subtasks && { subtasks }) });
-  const change = (id, patch) => stories.map((x) => (x.id === id ? { ...x, ...patch } : x));
+    data.updateProject(task.id, {
+      plans: plans.map((x) => (x.id === selectedPlan.id ? { ...x, ...scrum } : x)),
+      ...(subtasks && { subtasks }),
+    });
+  const change = (id, patch) => task.subtasks.map((x) => (x.id === id ? { ...x, ...patch } : x));
   const move = (id, status) => {
     const done = status === "done";
     save({}, change(id, { status, done, doneOn: done ? data.today : null }));
@@ -67,7 +88,22 @@ export default function ScrumRegatta({ task, data }) {
     setView(null);
   };
 
-  const shared = { task, data, sprint, stories, inSprint, backlog, people, velocity, config, save, change, move, goTo };
+  const shared = { task, data, sprint, stories, inSprint, backlog, people, velocity, config, save, change, move, goTo, selectedPlan };
+  const addPlan = () => {
+    const plan = newPlan(plans, config);
+    data.updateProject(task.id, { plans: [...plans, plan] });
+    setSelectedPlanId(plan.id);
+  };
+  const editPlan = (change) => data.updateProject(task.id, { plans: plans.map((x) => (x.id === selectedPlan.id ? { ...x, ...change } : x)) });
+  const deletePlan = (targetId) => {
+    const target = plans.find((x) => x.id === targetId);
+    if (!target) return;
+    data.updateProject(task.id, {
+      plans: plans.filter((x) => x.id !== selectedPlan.id),
+      subtasks: task.subtasks.map((x) => ((x.planId === selectedPlan.id || (!x.planId && selectedPlan.id === PLAN1_ID)) ? { ...x, planId: target.id, sprint: null, status: "todo", blocker: "" } : x)),
+    });
+    setSelectedPlanId(target.id);
+  };
   const currentStages = STAGES.map(([id, label, Icon, explanation]) => [id, stageNames[id]?.title ?? label, Icon, stageNames[id]?.description ?? explanation]);
   const preview = currentStages.findIndex(([id]) => id === stage) > reached;
   const goBack = () => {
@@ -83,6 +119,11 @@ export default function ScrumRegatta({ task, data }) {
 
   return (
     <div className={s.scrum}>
+      <div className={s.planTabs}>
+        {plans.map((p) => <button key={p.id} type="button" aria-pressed={p.id === selectedPlan.id} onClick={() => setSelectedPlanId(p.id)}>{p.name}</button>)}
+        <button type="button" className={s.addPlan} onClick={addPlan}>+ Plan</button>
+        <button type="button" className={s.editPlan} onClick={() => setEditPlanPopup(true)}>Edit</button>
+      </div>
       <nav className={s.course} aria-label="Sprint stages">
         {currentStages.map(([id, label, Icon, explanation], i) => (
           <button key={id} type="button" aria-current={stage === id} data-passed={i < reached} onClick={() => setView(id)}>
@@ -109,6 +150,7 @@ export default function ScrumRegatta({ task, data }) {
       {donePopup && <Modal title="Edit definition of done" onClose={() => setDonePopup(false)} footer={<><button type="button" onClick={() => setDonePopup(false)}>Cancel</button><button type="button" onClick={() => { saveDefinition(document.querySelector('[aria-label="Definition of done"]').value); setDonePopup(false); }}>Save</button></>}><label>Definition of done<textarea aria-label="Definition of done" rows={4} defaultValue={config.definitionOfDone ?? ""} /></label></Modal>}
       {editSprintPopup && <EditSprint task={task} sprint={sprint} data={data} save={save} onClose={() => setEditSprintPopup(false)} />}
       {stagePopup && <StageNames stageNames={stageNames} save={(names) => { setStageNames(names); save({ stageNames: names }); }} onClose={() => setStagePopup(false)} />}
+      {editPlanPopup && <EditPlan plan={selectedPlan} plans={plans} onClose={() => setEditPlanPopup(false)} onSave={editPlan} onDelete={deletePlan} />}
     </div>
   );
 }
@@ -125,6 +167,56 @@ function EditSprint({ task, sprint, data, save, onClose }) {
     onClose();
   };
   return <Modal title="Edit sprint" onClose={onClose} footer={<><button type="button" onClick={onClose}>Cancel</button><button type="button" onClick={submit}>Save</button></>}><div className={s.editSprint}><label>Name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label><label>Goal<textarea rows={3} value={draft.goal} onChange={(e) => setDraft({ ...draft, goal: e.target.value })} /></label><label>Start date<input type="date" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} /></label><label>End date<input type="date" value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} /></label><label>Length<select value={draft.length} onChange={(e) => setDraft({ ...draft, length: Number(e.target.value) })}>{[1,2,3,4].map((n) => <option key={n} value={n}>{n} week{n > 1 ? "s" : ""}</option>)}</select></label><label>Capacity<input type="number" min="1" value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: e.target.value })} /></label></div></Modal>;
+}
+
+function EditPlan({ plan, plans, onClose, onSave, onDelete }) {
+  const [draft, setDraft] = useState({
+    name: plan.name ?? "",
+    goal: plan.goal ?? "",
+    start: plan.start ?? "",
+    end: plan.end ?? "",
+    length: plan.length ?? 2,
+    capacity: plan.capacity ?? 8,
+  });
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [target, setTarget] = useState(plans.find((x) => x.id !== plan.id)?.id ?? "");
+  const save = () => {
+    onSave({
+      name: draft.name.trim() || plan.name,
+      goal: draft.goal.trim(),
+      start: draft.start,
+      end: draft.end,
+      length: Number(draft.length) || 2,
+      capacity: Number(draft.capacity) || 8,
+      capacityObjectives: true,
+    });
+    onClose();
+  };
+  return (
+    <>
+      <Modal title="Edit plan" onClose={onClose} footer={<><button type="button" onClick={onClose}>Cancel</button><button type="button" onClick={save}>Save</button></>}>
+        <div className={s.editSprint}>
+          <label>Name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+          <label>Goal<textarea rows={3} value={draft.goal} onChange={(e) => setDraft({ ...draft, goal: e.target.value })} /></label>
+          <label>Start date<input type="date" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} /></label>
+          <label>End date<input type="date" value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} /></label>
+          <label>Length<select value={draft.length} onChange={(e) => setDraft({ ...draft, length: Number(e.target.value) })}>{[1,2,3,4].map((n) => <option key={n} value={n}>{n} week{n > 1 ? "s" : ""}</option>)}</select></label>
+          <label>Capacity<input type="number" min="1" value={draft.capacity} onChange={(e) => setDraft({ ...draft, capacity: e.target.value })} /></label>
+          <button type="button" className={s.danger} disabled={plans.length <= 1} onClick={() => setDeleteOpen(true)}>Delete plan</button>
+          {plans.length <= 1 && <small>At least one plan is required.</small>}
+        </div>
+      </Modal>
+      {deleteOpen && <Modal title="Delete plan" onClose={() => setDeleteOpen(false)} footer={<><button type="button" onClick={() => setDeleteOpen(false)}>Cancel</button><button type="button" onClick={() => {
+        if (!target || !window.confirm(`Delete “${plan.name}”? Its objectives will move to the selected plan.`)) return;
+        onDelete(target);
+        setDeleteOpen(false);
+        onClose();
+      }}>Delete and move objectives</button></>}>
+        <p>Move objectives from “{plan.name}” to:</p>
+        <label>Destination plan<select value={target} onChange={(e) => setTarget(e.target.value)}>{plans.filter((x) => x.id !== plan.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+      </Modal>}
+    </>
+  );
 }
 
 function StageNames({ stageNames, save, onClose }) {
@@ -209,8 +301,8 @@ function Dock({ data, task, sprint, stories, inSprint, backlog, people, velocity
   };
   // Order in the list is the priority order.
   const raise = (i) => {
-    const from = stories.findIndex((x) => x.id === backlog[i].id);
-    const to = stories.findIndex((x) => x.id === backlog[i - 1].id);
+    const from = task.subtasks.findIndex((x) => x.id === backlog[i].id);
+    const to = task.subtasks.findIndex((x) => x.id === backlog[i - 1].id);
     data.moveSubtask(task.id, from, to);
   };
   const start = () => {
@@ -413,10 +505,7 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
           <button type="button" onClick={reset}><RotateCcw size={16} /> Reset sprint</button>
         </>
       )}
-      {objectivePopup && <ObjectiveModal task={task} data={data} objective={null} onClose={() => setObjectivePopup(false)} onSaved={(next) => {
-        data.updateProject(task.id, { subtasks: [...task.subtasks, { ...next, sprint: sprint.number, status: "todo" }] });
-        setObjectivePopup(false);
-      }} />}
+      {objectivePopup && <ObjectiveModal task={task} data={data} objective={null} planId={selectedPlan.id} initialPatch={{ planId: selectedPlan.id, sprint: sprint.number, status: "todo" }} onClose={() => setObjectivePopup(false)} onSaved={() => setObjectivePopup(false)} />}
     </>
   );
 }

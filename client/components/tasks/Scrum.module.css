@@ -127,6 +127,10 @@
 .sprintBrief>div { display:grid; gap:6px; }
 .sprintBrief p { margin:0; white-space:pre-wrap; }
 .stageTools { display:flex; flex-wrap:wrap; gap:8px; }
+.planTabs { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; }
+.planTabs button { min-height:32px; padding:0 10px; border:1px solid var(--line); border-radius:99px; background:var(--glass); font-size:.78rem; }
+.planTabs button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); font-weight:600; }
+.planTabs .addPlan,.planTabs .editPlan { min-height:28px; padding:0 8px; }
 .previewStage { pointer-events:none; opacity:.72; }
 .preview { padding:10px 12px; border:1px dashed var(--line); border-radius:12px; color:var(--muted); }
 .editSprint,.stageNames { display:grid; gap:12px; }

@@ -9,7 +9,7 @@ import s from "./ObjectiveModal.module.css";
 const uid = () => Math.random().toString(36).slice(2, 9);
 const words = ["", "Low", "Medium", "High"];
 
-export default function ObjectiveModal({ task, data, objective, onClose, onSaved }) {
+export default function ObjectiveModal({ task, data, objective, onClose, onSaved, planId = "", initialPatch = {} }) {
   const [draft, setDraft] = useState({
     title: objective?.title ?? "",
     priority: priorityOf(objective?.priority),
@@ -46,6 +46,8 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
     }
     const next = {
       ...(objective ?? {}),
+      ...(objective ? {} : { planId }),
+      ...initialPatch,
       id,
       title,
       priority: draft.priority,

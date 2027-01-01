@@ -7,7 +7,7 @@ import s from "./Scrum.module.css";
 import ObjectiveModal from "./ObjectiveModal";
 import { priorityOf, sortObjectives } from "./objectiveUtils";
 
-export default function SprintPlanner({ data, task, sprint, stories, inSprint, backlog, velocity, save, change, goTo, onGoal }) {
+export default function SprintPlanner({ data, task, sprint, stories, inSprint, backlog, velocity, save, change, goTo, onGoal, selectedPlan }) {
   const [popup, setPopup] = useState(null);
   const planning = sprint.phase === "planning";
   const capacity = Number(sprint.capacity) || 0;
@@ -27,13 +27,13 @@ export default function SprintPlanner({ data, task, sprint, stories, inSprint, b
   const add = (id) => save({}, change(id, { sprint: sprint.number, status: "todo" }));
   const takeOut = (id) => save({}, change(id, { sprint: null }));
   const raise = (i) => {
-    const from = stories.findIndex((x) => x.id === backlog[i].id);
-    const to = stories.findIndex((x) => x.id === backlog[i - 1].id);
+    const from = task.subtasks.findIndex((x) => x.id === backlog[i].id);
+    const to = task.subtasks.findIndex((x) => x.id === backlog[i - 1].id);
     data.moveSubtask(task.id, from, to);
   };
   const start = () => {
     if (load > capacity && !window.confirm("This sprint is over capacity. Start it anyway?")) return;
-    const weeks = parseInt(task.methodConfig?.sprintLength, 10) || 2;
+    const weeks = Number(sprint.length) || 2;
     goTo("active", { start: data.today, end: shift(data.today, weeks * 7 - 1), committed: load, committedObjectives: true, standups: [], blockers: 0 });
   };
 
@@ -105,7 +105,7 @@ export default function SprintPlanner({ data, task, sprint, stories, inSprint, b
           )}
         </div>
       </div>
-      {popup && <ObjectiveModal task={task} data={data} objective={popup === "add" ? null : popup} onClose={() => setPopup(null)} />}
+      {popup && <ObjectiveModal task={task} data={data} objective={popup === "add" ? null : popup} planId={selectedPlan.id} initialPatch={{ planId: selectedPlan.id, sprint: popup === "add" ? null : undefined }} onClose={() => setPopup(null)} />}
     </>
   );
 }
