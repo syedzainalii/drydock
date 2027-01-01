@@ -11,8 +11,11 @@ import ProjectChart from "./ProjectChart";
 import SprintTimeline from "./SprintTimeline";
 import { Raci, Team } from "./TeamRaci";
 import { Risks } from "./RiskRegister";
-import ProjectForm, { normalizeProject } from "./ProjectForm";
+import dynamic from "next/dynamic";
+import { normalizeProject } from "./projectUtils";
 import s from "../Daymark.module.css";
+
+const ProjectForm = dynamic(() => import("./ProjectForm"), { ssr: false });
 
 const tabs = [
   ["overview", "Overview", CircleDot], ["method", "Method", ClipboardList], ["plan", "Plan", ClipboardList], ["timeline", "Timeline", CalendarDays],
@@ -23,6 +26,7 @@ export default function ProjectWorkspace({ task, data, close }) {
   const isScrum = task.technique === "scrum";
   const [tab, setTab] = useState("overview");
   const [edit, setEdit] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const done = task.subtasks.filter((x) => x.done).length;
   const percent = task.done ? 100 : task.subtasks.length ? Math.round(done / task.subtasks.length * 100) : 0;
   const method = techniques.project.find((x) => x.id === task.technique)?.name ?? "Project";
@@ -36,6 +40,8 @@ export default function ProjectWorkspace({ task, data, close }) {
   const kanbanColumns = (config.flowColumns || "Backlog, Ready, In progress, Review, Done").split(",").map((x) => x.trim()).filter(Boolean);
   const existingPhases = task.waterfall?.phases?.map((x) => x.name) ?? null;
   const saveEdit = (project, phaseEntries) => {
+    setSaveError("");
+    try {
     const initial = normalizeProject(task, existingPhases);
     const fields = ["title", "outcome", "projectType", "priority", "visibility", "owner", "stakeholders", "team",
       "startDate", "endDate", "budget", "capacity", "economicBuffer", "timeBuffer", "status",
@@ -62,7 +68,7 @@ export default function ProjectWorkspace({ task, data, close }) {
     });
     if (!same(initial.methodConfig, project.methodConfig)) change.methodConfig = project.methodConfig;
 
-    const savedEntries = phaseEntries ?? project.methodConfig.phases.split(",").map((name) => ({
+    const savedEntries = phaseEntries ?? (project.methodConfig.phases ?? "").split(",").map((name) => ({
       name: name.trim(), oldIndex: null,
     })).filter((entry) => entry.name);
     const savedNames = savedEntries.map((entry) => entry.name);
@@ -110,6 +116,9 @@ export default function ProjectWorkspace({ task, data, close }) {
       data.updateProject(task.id, change);
     }
     setEdit(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "The project could not be saved.");
+    }
   };
 
   return (
@@ -169,6 +178,7 @@ export default function ProjectWorkspace({ task, data, close }) {
         editWaterfall={existingPhases !== null ? { existingPhases } : null}
         onSave={saveEdit}
         onClose={() => setEdit(false)}
+        saveError={saveError}
       />}
     </>
   );

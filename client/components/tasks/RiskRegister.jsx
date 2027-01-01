@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
+import Modal from "../common/Modal";
 
 const LEVELS = ["", "Low", "Medium", "High"];
 const BLANK = { text: "", chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "" };
@@ -16,6 +17,7 @@ export function Risks({ task, data }) {
     .map((text, i) => ({ id: `setup-${i}`, text, chance: 2, impact: 2, owner: "", response: "", delayImpact: "", budgetImpact: "", closed: false }));
   const people = [...new Set([...names(task.owner), ...names(task.team), ...names(task.stakeholders), ...names(task.shareholders)])];
   const [draft, setDraft] = useState(BLANK);
+  const [popup, setPopup] = useState(false);
   const [cell, setCell] = useState("");
   const form = useRef(null);
   const editing = Boolean(draft.id);
@@ -39,21 +41,25 @@ export function Risks({ task, data }) {
       ? risks.map((r) => (r.id === draft.id ? clean : r))
       : [...risks, { ...clean, id: Math.random().toString(36).slice(2, 9), closed: false }]);
     setDraft(BLANK);
+    setPopup(false);
     setCell("");
   };
   const edit = (risk) => {
     setDraft({ ...BLANK, ...risk });
+    setPopup(true);
     form.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const remove = () => {
     if (!window.confirm(`Delete the risk “${draft.text}”?`)) return;
     save(risks.filter((r) => r.id !== draft.id));
     setDraft(BLANK);
+    setPopup(false);
   };
   const set = (key, value) => setDraft({ ...draft, [key]: value });
 
   return (
     <div className={s.reg}>
+      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add risk</button>
       {boxes.length > 0 && (
         <div className={s.boxes}>
           {boxes.map(({ key, list }) => (
@@ -73,6 +79,7 @@ export function Risks({ task, data }) {
             <h3>{r.text}</h3>
             <span className={s.badge}>{r.closed ? "Resolved" : rate(r)}</span>
           </header>
+          {r.itemId && <p><small>Objective</small>{task.subtasks.find((x) => x.id === r.itemId)?.title || "Deleted objective"}</p>}
           <dl>
             <div><dt>Likelihood</dt><dd>{LEVELS[r.chance]}</dd></div>
             <div><dt>Impact</dt><dd>{LEVELS[r.impact]}</dd></div>
@@ -93,7 +100,7 @@ export function Risks({ task, data }) {
       ))}
       {!shown.length && <p className={s.empty}>No risks recorded yet.</p>}
 
-      <form ref={form} onSubmit={submit} className={s.form}>
+      {popup && <Modal title={editing ? "Edit Risk & Impact Assessment" : "Add Risk & Impact Assessment"} onClose={() => setPopup(false)}><form ref={form} onSubmit={submit} className={s.form}>
         <h2>{editing ? "Edit Risk & Impact Assessment" : "Add Risk & Impact Assessment"}</h2>
         <label className={s.wide}>Risk event
           <input value={draft.text} onChange={(e) => set("text", e.target.value)} placeholder="What could increase the budget or delay the task?" />
@@ -109,10 +116,10 @@ export function Risks({ task, data }) {
         <label className={s.wide}>Mitigation plan<textarea rows={3} value={draft.response} onChange={(e) => set("response", e.target.value)} /></label>
         <div className={`${s.wide} ${s.actions}`}>
           <button type="submit" className={s.solid}>{editing ? <Check size={16} /> : <Plus size={16} />} {editing ? "Save changes" : "Add risk"}</button>
-          {editing && <button type="button" onClick={() => setDraft(BLANK)}>Cancel</button>}
+          {editing && <button type="button" onClick={() => { setDraft(BLANK); setPopup(false); }}>Cancel</button>}
           {editing && <button type="button" onClick={remove}><Trash2 size={15} /> Delete</button>}
         </div>
-      </form>
+      </form></Modal>}
     </div>
   );
 }

@@ -1,27 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { fromKey, shift } from "../TaskHabitContext";
-import { generatedRaci } from "./ProjectForm";
+import { generatedRaci } from "./projectUtils";
 import s from "./ProjectChart.module.css";
+import ObjectiveModal from "./ObjectiveModal";
 
 const days = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
 const nice = (key) => (key ? fromKey(key).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "Not set");
 const amount = (v) => Number(String(v ?? "").replace(/[^0-9.]/g, "")) || 0;
-const pts = (list) => list.reduce((n, x) => n + (Number(x.points) || 0), 0);
 const clamp = (n) => Math.max(0, Math.min(1, n));
 
 // Turns any project method into a list of waypoints.
 function waypointsOf(task) {
   if (task.technique === "scrum") {
-    const sprint = { number: 1, history: [], capacity: 20, ...task.scrum };
-    const past = sprint.history.map((h) => ({ name: `Sprint ${h.number}`, state: "passed", note: `${h.completed} of ${h.committed} points delivered`, date: h.end }));
+    const sprint = { number: 1, history: [], capacity: 8, ...task.scrum,
+      capacity: task.scrum?.capacityObjectives ? task.scrum.capacity : 8 };
+    const past = sprint.history.map((h) => ({ name: `Sprint ${h.number}`, state: "passed", note: `${h.completed} of ${h.committed} ${h.committedObjectives ? "objectives" : "points"} delivered`, date: h.end }));
     const load = task.subtasks.filter((x) => x.sprint === sprint.number);
-    const now = { name: `Sprint ${sprint.number}`, state: "now", note: load.length ? `${pts(load.filter((x) => x.done))} of ${pts(load)} points done` : "Being planned", date: sprint.phase === "planning" ? "" : sprint.end };
+    const now = { name: `Sprint ${sprint.number}`, state: "now", note: load.length ? `${load.filter((x) => x.done).length} of ${load.length} objectives done` : "Being planned", date: sprint.phase === "planning" ? "" : sprint.end };
     const waiting = task.subtasks.filter((x) => !x.done && x.sprint !== sprint.number);
     const last = sprint.history.slice(-3);
-    const pace = last.length ? last.reduce((n, h) => n + h.completed, 0) / last.length : Number(sprint.capacity) || 20;
-    const more = waiting.length ? Math.min(6, Math.max(1, Math.ceil(pts(waiting) / Math.max(1, pace)))) : 0;
+    const pace = last.length ? last.reduce((n, h) => n + h.completed, 0) / last.length : Number(sprint.capacity) || 8;
+    const more = waiting.length ? Math.min(6, Math.max(1, Math.ceil(waiting.length / Math.max(1, pace)))) : 0;
     const ahead = Array.from({ length: more }, (_, i) => ({ name: `Sprint ${sprint.number + i + 1}`, state: "ahead", note: "Forecast from the backlog", date: "" }));
     return [...past, now, ...ahead];
   }
@@ -39,15 +40,17 @@ function waypointsOf(task) {
 }
 
 export default function ProjectChart({ task, data, go }) {
-  const found = waypointsOf(task);
+  const found = useMemo(() => waypointsOf(task), [task]);
   const marks = found.length ? found : [{ name: "First step", state: "now", note: "Add work to plot your course", date: "" }];
   const nowAt = Math.max(0, marks.findIndex((m) => m.state === "now"));
   const [picked, setPicked] = useState(nowAt);
+  const [route, setRoute] = useState("timeline");
+  const [popup, setPopup] = useState(null);
   const mark = marks[picked] ?? marks[0];
 
   const scrum = task.technique === "scrum";
-  const total = scrum ? pts(task.subtasks) : task.subtasks.length;
-  const finished = scrum ? pts(task.subtasks.filter((x) => x.done)) : task.subtasks.filter((x) => x.done).length;
+  const total = task.subtasks.length;
+  const finished = task.subtasks.filter((x) => x.done).length;
   const progress = task.done ? 1 : total ? finished / total : 0;
 
   const span = task.startDate && task.endDate ? Math.max(1, days(task.startDate, task.endDate)) : null;
@@ -88,32 +91,47 @@ export default function ProjectChart({ task, data, go }) {
     ["Time used", planned ?? 0, planned === null ? "No dates" : `${Math.round(planned * 100)}%`],
     ["Budget used", budget ? spent / budget : 0, budget ? `${spent.toLocaleString()} / ${budget.toLocaleString()}` : "Not set"],
   ];
+  const graph = useMemo(() => {
+    const children = new Map();
+    task.subtasks.forEach((x) => (x.dependsOn ?? []).forEach((from) => {
+      children.set(from, [...(children.get(from) ?? []), x.id]);
+    }));
+    const blockCounts = {};
+    task.subtasks.forEach((x) => {
+      const seen = new Set();
+      const walk = (id) => (children.get(id) ?? []).forEach((child) => {
+        if (!seen.has(child)) { seen.add(child); walk(child); }
+      });
+      walk(x.id);
+      blockCounts[x.id] = seen.size;
+    });
+    const linked = task.subtasks.filter((x) => (x.dependsOn ?? []).length || children.has(x.id));
+    const unlinked = task.subtasks.filter((x) => !linked.includes(x));
+    const openRiskIds = new Set((task.riskList ?? []).filter((r) => !r.closed && r.itemId).map((r) => r.itemId));
+    return { blockCounts, linked, unlinked, openRiskIds };
+  }, [task.subtasks, task.riskList]);
+  const { blockCounts, linked, unlinked, openRiskIds } = graph;
+  const nodePos = (i) => [80 + (i % 4) * 280, 85 + Math.floor(i / 4) * 150];
 
   return (
+    <>
     <div className={s.bridge}>
       <section className={s.chart}>
         <header>
-          <div><small>Destination</small><h2>{task.outcome || "Add a desired outcome in Edit project"}</h2></div>
+          <div><small>Project goal · The outcome this project should create</small><h2>{task.outcome || "Add a desired outcome in Edit project"}</h2></div>
           <p data-late={progress < 1 && (overdue > 0 || (gap !== null && gap < -1))}>{heading}</p>
         </header>
 
-        <div className={s.scroll}>
+        <div className={s.routeToggle}>
+          <button type="button" aria-pressed={route === "timeline"} onClick={() => setRoute("timeline")}>Timeline route</button>
+          <button type="button" aria-pressed={route === "connect"} onClick={() => setRoute("connect")}>How objectives connect</button>
+        </div>
+        {route === "timeline" ? <div className={s.scroll}>
           <svg viewBox="0 0 1000 400" role="group" aria-label={`Project chart, ${Math.round(progress * 100)}% complete`}>
             <defs>
               <pattern id="grid" width="100" height="80" patternUnits="userSpaceOnUse"><path d="M100 0H0V80" className={s.grid} /></pattern>
             </defs>
             <rect width="1000" height="400" fill="url(#grid)" />
-            {[1, 0.7, 0.4].map((k) => (
-              <g key={k} className={s.depth}>
-                <ellipse cx="235" cy="80" rx={150 * k} ry={62 * k} transform="rotate(-8 235 80)" />
-                <ellipse cx="760" cy="345" rx={180 * k} ry={70 * k} transform="rotate(10 760 345)" />
-              </g>
-            ))}
-            <g className={s.rose} transform="translate(930 325)">
-              <circle r="42" />
-              <path d="M0 -40L7 -7L40 0L7 7L0 40L-7 7L-40 0L-7 -7Z" />
-              <text y="-48">N</text>
-            </g>
 
             <polyline className={s.course} points={line(nodes)} />
             <polyline className={s.sailed} points={line(sailed)} />
@@ -149,11 +167,30 @@ export default function ProjectChart({ task, data, go }) {
             })}
 
             <g className={s.you} transform={`translate(${you.join(" ")})`}>
-              <circle className={s.ping} r="12" /><circle r="9" />
+              <circle r="9" />
             </g>
             <text className={s.end} x="920" y="70">{nice(task.endDate)}</text>
           </svg>
-        </div>
+        </div> : <div className={s.connect}>
+          <svg viewBox="0 0 1000 520" role="group" aria-label="Objectives and dependencies">
+            <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" /></marker></defs>
+            {linked.flatMap((x) => (x.dependsOn ?? []).map((from) => {
+              const a = task.subtasks.findIndex((y) => y.id === from);
+              const b = task.subtasks.findIndex((y) => y.id === x.id);
+              if (a < 0 || b < 0) return [];
+              const [ax, ay] = nodePos(a); const [bx, by] = nodePos(b);
+              return [<line key={`${from}-${x.id}`} x1={ax} y1={ay} x2={bx} y2={by} markerEnd="url(#arrow)" />];
+            }))}
+            {task.subtasks.map((x, i) => {
+              const [cx, cy] = nodePos(i); const blocks = blockCounts[x.id] ?? 0; const r = 24 + Math.min(18, blocks * 3);
+              return <g key={x.id} className={s.node} transform={`translate(${cx} ${cy})`} role="button" tabIndex={0} aria-label={`${x.title}. Blocks ${blocks} others${openRiskIds.has(x.id) ? ". Open risk" : ""}`} onClick={() => setPopup(x)} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setPopup(x)}>
+                <circle r={r} data-risk={openRiskIds.has(x.id)} /><text y="5">{x.title.slice(0, 2).toUpperCase()}</text><text className={s.nodeName} y={r + 18}>{x.title}</text><text className={s.nodeCount} y={r + 34}>Blocks {blocks} others</text>
+              </g>;
+            })}
+          </svg>
+          <h3>Not connected to anything</h3>
+          {unlinked.length ? <ul>{unlinked.map((x) => <li key={x.id}><button type="button" onClick={() => setPopup(x)}>{x.title}</button></li>)}</ul> : <p>Every objective is connected.</p>}
+        </div>}
 
         <ul className={s.key}>
           <li data-key="you">You are here</li><li data-key="expected">Planned position</li><li data-key="reef">Open risk</li>
@@ -168,7 +205,7 @@ export default function ProjectChart({ task, data, go }) {
 
       <aside className={s.side}>
         <section className={s.card}>
-          <h3>Instruments</h3>
+          <h3>Progress <small>How much work is done and what is left</small></h3>
           {meters.map(([label, value, text]) => (
             <div key={label} className={s.meter} data-over={value > 1}>
               <span>{label}</span><b>{text}</b>
@@ -183,7 +220,7 @@ export default function ProjectChart({ task, data, go }) {
         </section>
 
         <section className={s.card}>
-          <h3>Next orders</h3>
+          <h3>What to do next <small>The most useful next action</small></h3>
           {orders.map(([tab, text]) => (
             <button key={text} type="button" className={s.order} onClick={() => go(tab)}>{text}<span aria-hidden="true">→</span></button>
           ))}
@@ -191,11 +228,13 @@ export default function ProjectChart({ task, data, go }) {
         </section>
 
         <section className={s.card}>
-          <h3>Success looks like</h3>
+          <h3>How we know it's done <small>The evidence that success has arrived</small></h3>
           <p>{task.successCriteria || "No success criteria added."}</p>
           {task.constraints && <p className={s.muted}>Constraints: {task.constraints}</p>}
         </section>
       </aside>
     </div>
+      {popup && <ObjectiveModal task={task} data={data} objective={popup} onClose={() => setPopup(null)} />}
+    </>
   );
 }

@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Check, ChevronDown, Pencil, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { fromKey } from "../TaskHabitContext";
-import { generatedRaci } from "./ProjectForm";
+import { generatedRaci } from "./projectUtils";
 import s from "./ProjectTabs.module.css";
+import Modal from "../common/Modal";
+import ObjectiveModal from "./ObjectiveModal";
 
 const names = (text) => (text || "").split(",").map((x) => x.trim()).filter(Boolean);
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -84,26 +86,15 @@ export function Overview({ task, data, go }) {
 /* ---------- Plan: the cargo manifest ---------- */
 
 export function Plan({ task, data }) {
-  const [title, setTitle] = useState("");
+  const [popup, setPopup] = useState(null);
   const [open, setOpen] = useState("");
   const [filter, setFilter] = useState("All");
   const people = crewOf(task);
   const show = (x) => filter === "All" || (filter === "Done") === x.done;
 
-  const add = (e) => {
-    e.preventDefault();
-    if (!title.trim()) return;
-    data.addSubtask(task.id, title);
-    setTitle("");
-    setFilter("All");
-  };
-
   return (
     <div className={s.pt}>
-      <form onSubmit={add} className={s.row}>
-        <input aria-label="Plan item" placeholder="Load a milestone or work item…" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <button type="submit" className={s.solid}><Plus size={18} /> Add</button>
-      </form>
+      <button type="button" className={s.solid} onClick={() => setPopup("add")}><Plus size={18} /> Add objective</button>
       <div className={s.pills}>
         {["All", "To do", "Done"].map((f) => <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>{f}</button>)}
       </div>
@@ -144,6 +135,7 @@ export function Plan({ task, data }) {
         </div>
       ))}
       {!task.subtasks.length && <p className={s.empty}>The hold is empty. Add your first work item.</p>}
+      {popup && <ObjectiveModal task={task} data={data} objective={popup === "add" ? null : popup} onClose={() => setPopup(null)} />}
     </div>
   );
 }
@@ -449,6 +441,7 @@ const kinds = ["Note", "Decision", "Meeting", "Problem"];
 export function Notes({ task, data, onEdit }) {
   const [text, setText] = useState("");
   const [kind, setKind] = useState(kinds[0]);
+  const [popup, setPopup] = useState(false);
   const entries = task.noteList ?? [];
   const save = (noteList) => data.updateProject(task.id, { noteList });
 
@@ -457,6 +450,7 @@ export function Notes({ task, data, onEdit }) {
     if (!text.trim()) return;
     save([{ id: uid(), at: data.today, kind, text: text.trim(), pinned: false }, ...entries]);
     setText("");
+    setPopup(false);
   };
 
   return (
@@ -468,13 +462,14 @@ export function Notes({ task, data, onEdit }) {
         </div>
         <p>{task.notes || "No project note added."}</p>
       </div>
-      <form onSubmit={add} className={s.card}>
+      <button type="button" className={s.solid} onClick={() => setPopup(true)}><Plus size={18} /> Add to log</button>
+      {popup && <Modal title="Add to log" onClose={() => setPopup(false)}><form onSubmit={add} className={s.card}>
         <textarea rows={2} aria-label="New log entry" placeholder="What happened or was decided?" value={text} onChange={(e) => setText(e.target.value)} />
         <div className={s.pills}>
           {kinds.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
         </div>
         <button type="submit" className={s.solid}><Plus size={18} /> Add to log</button>
-      </form>
+      </form></Modal>}
       <ol className={s.log}>
         {[...entries].sort((a, b) => b.pinned - a.pinned).map((n) => (
           <li key={n.id} className={s.card} data-pinned={n.pinned}>

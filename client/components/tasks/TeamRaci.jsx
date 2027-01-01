@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import s from "./Register.module.css";
+import Modal from "../common/Modal";
 
 const GROUPS = [
   { key: "owner", label: "Project manager", note: "Leads the project and is answerable for delivery" },
@@ -20,6 +21,7 @@ const BLANK = { name: "", group: "team", title: "", old: null };
 
 export function Team({ task, data }) {
   const [draft, setDraft] = useState(BLANK);
+  const [popup, setPopup] = useState(false);
   const form = useRef(null);
   const titles = task.jobTitles ?? {};
 
@@ -50,20 +52,24 @@ export function Team({ task, data }) {
     next.jobTitles = { ...titles, [name]: draft.title.trim() };
     commit(next, draft.old?.name, name);
     setDraft(BLANK);
+    setPopup(false);
   };
 
   const edit = (name, group) => {
     setDraft({ name, group, title: titles[name] ?? "", old: { name, group } });
+    setPopup(true);
     form.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
   const remove = (name, group) => {
     if (!window.confirm(`Remove ${name}?`)) return;
     commit({ [group]: names(task[group]).filter((n) => n !== name).join(", ") }, name, "");
     setDraft(BLANK);
+    setPopup(false);
   };
 
   return (
     <div className={s.reg}>
+      <button type="button" className={s.solid} onClick={() => { setDraft(BLANK); setPopup(true); }}><Plus size={16} /> Add person</button>
       {GROUPS.map((g) => (
         <section key={g.key} className={s.group}>
           <header>
@@ -85,16 +91,16 @@ export function Team({ task, data }) {
         </section>
       ))}
 
-      <form ref={form} onSubmit={submit} className={s.form}>
+      {popup && <Modal title={draft.old ? "Edit person" : "Add a person"} onClose={() => setPopup(false)}><form ref={form} onSubmit={submit} className={s.form}>
         <h2>{draft.old ? "Edit person" : "Add a person"}</h2>
         <label className={s.wide}>Full name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
         <label>Project role<select value={draft.group} onChange={(e) => setDraft({ ...draft, group: e.target.value })}>{GROUPS.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}</select></label>
         <label>Job title<input value={draft.title} placeholder="e.g. QA engineer" onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></label>
         <div className={`${s.wide} ${s.actions}`}>
           <button type="submit" className={s.solid}>{draft.old ? <Check size={16} /> : <Plus size={16} />} {draft.old ? "Save changes" : "Add person"}</button>
-          {draft.old && <button type="button" onClick={() => setDraft(BLANK)}>Cancel</button>}
+          {draft.old && <button type="button" onClick={() => { setDraft(BLANK); setPopup(false); }}>Cancel</button>}
         </div>
-      </form>
+      </form></Modal>}
     </div>
   );
 }
@@ -122,6 +128,7 @@ function rowsOf(task) {
 export function Raci({ task, data }) {
   const [editing, setEditing] = useState(false);
   const [work, setWork] = useState("");
+  const [rowPopup, setRowPopup] = useState(false);
   const crew = everyone(task);
   const real = (n) => crew.includes(n) || !PLACEHOLDERS.includes(n);
   const rows = rowsOf(task).map((r) => ({
@@ -153,6 +160,7 @@ export function Raci({ task, data }) {
     if (!work.trim()) return;
     save([...rows, { work: work.trim(), responsible: "", accountable: "", consulted: "", informed: "" }]);
     setWork("");
+    setRowPopup(false);
     setEditing(true);
   };
 
@@ -206,10 +214,11 @@ export function Raci({ task, data }) {
         </div>
       )}
 
-      <form onSubmit={add} className={s.form}>
+      <button type="button" className={s.solid} onClick={() => setRowPopup(true)}><Plus size={16} /> Add activity</button>
+      {rowPopup && <Modal title="Add activity" onClose={() => setRowPopup(false)}><form onSubmit={add} className={s.form}>
         <label className={s.wide}>New activity or deliverable<input value={work} onChange={(e) => setWork(e.target.value)} /></label>
         <div className={`${s.wide} ${s.actions}`}><button type="submit" className={s.solid}><Plus size={16} /> Add activity</button></div>
-      </form>
+      </form></Modal>}
     </div>
   );
 }

@@ -5,14 +5,20 @@ import { Anchor, Bell, Check, ChevronLeft, ChevronRight, Compass, Flag, Package,
 import { fromKey, shift } from "../TaskHabitContext";
 import s from "./Scrum.module.css";
 import SprintPlanner from "./SprintPlanner";
+import { priorityOf } from "./objectiveUtils";
 
 const COLUMNS = [["todo", "To do"], ["doing", "In progress"], ["review", "In review"], ["done", "Done"]];
 const POINTS = [1, 2, 3, 5, 8, 13];
 const PRIORITY = ["Must", "Should", "Could"];
-const STAGES = [["dock", "Plan", Package], ["race", "Sprint", Sailboat], ["port", "Review", Flag], ["compass", "Retro", Compass]];
+const STAGES = [
+  ["dock", "1. Plan", Package, "Choose objectives and set this sprint's goal"],
+  ["race", "2. Do the work", Sailboat, "Move objectives through the work"],
+  ["port", "3. Check results", Flag, "Review what was finished"],
+  ["compass", "4. Improve", Compass, "Learn and choose the next improvement"],
+];
 const STAGE_OF = { planning: "dock", active: "race", review: "port", retro: "compass" };
 const BLANK = { title: "", points: 3, priority: "Should", owner: "", acceptance: "" };
-const START = { number: 1, phase: "planning", capacity: 20, standups: [], history: [], retro: { keep: [], drop: [], try: [] }, actions: [], blockers: 0 };
+const START = { number: 1, phase: "planning", capacity: 8, standups: [], history: [], retro: { keep: [], drop: [], try: [] }, actions: [], blockers: 0 };
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 const names = (text) => (text || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -22,7 +28,8 @@ const pts = (list) => list.reduce((n, x) => n + (Number(x.points) || 0), 0);
 
 export default function ScrumRegatta({ task, data }) {
   const config = task.methodConfig ?? {};
-  const sprint = { ...START, goal: config.sprintGoal ?? "", ...task.scrum };
+  const sprint = { ...START, goal: config.sprintGoal ?? "", ...task.scrum,
+    capacity: task.scrum?.capacityObjectives ? task.scrum.capacity : 8 };
   const [view, setView] = useState(null);
   const stage = view ?? STAGE_OF[sprint.phase];
   const reached = STAGES.findIndex(([id]) => id === STAGE_OF[sprint.phase]);
@@ -33,7 +40,7 @@ export default function ScrumRegatta({ task, data }) {
   const backlog = stories.filter((x) => x.sprint !== sprint.number && !x.done);
   const people = [...new Set([...names(task.owner), ...names(task.team)])];
   const past = sprint.history.slice(-3);
-  const velocity = past.length ? Math.round(past.reduce((n, h) => n + h.completed, 0) / past.length) : null;
+  const velocity = past.length ? Math.round(past.reduce((n, h) => n + (h.completedObjectives ?? h.completed), 0) / past.length) : null;
 
   const save = (scrum, subtasks) =>
     data.updateProject(task.id, { scrum: { ...sprint, ...scrum }, ...(subtasks && { subtasks }) });
@@ -52,10 +59,11 @@ export default function ScrumRegatta({ task, data }) {
   return (
     <div className={s.scrum}>
       <nav className={s.course} aria-label="Sprint stages">
-        {STAGES.map(([id, label, Icon], i) => (
-          <button key={id} type="button" aria-current={stage === id} disabled={i > reached} data-passed={i < reached} onClick={() => setView(id)}>
+        {STAGES.map(([id, label, Icon, explanation], i) => (
+          <button key={id} type="button" aria-current={stage === id} aria-disabled={i > reached} data-passed={i < reached} onClick={() => i > reached ? window.alert(`Complete ${STAGES[reached][1]} to unlock ${label}.`) : setView(id)}>
             <i><Icon size={18} /></i>
             {label}
+            <small>{explanation}</small>
           </button>
         ))}
       </nav>
@@ -258,8 +266,8 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
   const [over, setOver] = useState("");
   const [blocking, setBlocking] = useState("");
   const [reason, setReason] = useState("");
-  const total = pts(inSprint);
-  const done = pts(inSprint.filter((x) => x.done));
+  const total = inSprint.length;
+  const done = inSprint.filter((x) => x.done).length;
   const percent = total ? Math.round((done / total) * 100) : 0;
   const blocked = inSprint.filter((x) => x.blocker && !x.done);
   const left = daysBetween(data.today, sprint.end);
@@ -285,8 +293,8 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
           <span data-late={left < 0}>{left < 0 ? `${-left} days over` : left === 0 ? "Last day" : `${left} days left`}</span>
         </div>
         <p className={s.goal}>{sprint.goal}</p>
-        <div className={s.progress} role="img" aria-label={`${percent}% of points done`}><i style={{ width: `${percent}%` }} /></div>
-        <p className={s.muted}>{done} of {total} points done · Product owner: {config.productOwner || task.owner || "not set"} · Scrum master: {config.scrumMaster || "not set"}</p>
+        <div className={s.progress} role="img" aria-label={`${percent}% of objectives done`}><i style={{ width: `${percent}%` }} /></div>
+        <p className={s.muted}>{done} of {total} objectives done · Product owner: {config.productOwner || task.owner || "not set"} · Scrum master: {config.scrumMaster || "not set"}</p>
         {blocked.map((x) => (
           <p key={x.id} className={s.blocker}><Anchor size={15} /> <b>{x.title}:</b> {x.blocker}</p>
         ))}
@@ -307,7 +315,7 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
               <h3>{label} <span>{list.length}</span></h3>
               {list.map((x) => (
                 <article key={x.id} draggable={live} data-blocked={Boolean(x.blocker && !x.done)} onDragStart={(e) => e.dataTransfer.setData("text/plain", x.id)}>
-                  <div><span className={s.weight}>{x.points}</span><b>{x.title}</b></div>
+                  <div><span className={s.priority} data-priority={priorityOf(x.priority)}>{priorityOf(x.priority)}</span><b>{x.title}</b></div>
                   <small>{x.owner || "Unassigned"}</small>
                   {live && (
                     <div className={s.storyActions}>
@@ -352,20 +360,20 @@ function Race({ data, sprint, inSprint, people, config, task, save, change, move
 // Burndown chart: the tide should fall as points are finished.
 function Tide({ sprint, stories, today }) {
   const days = Math.max(1, daysBetween(sprint.start, sprint.end) + 1);
-  const total = pts(stories);
+  const total = stories.length;
   const shown = Math.min(days, daysBetween(sprint.start, today) + 1);
   const x = (day) => 30 + (day / days) * 300;
   const y = (points) => 10 + (1 - (total ? points / total : 0)) * 100;
   const actual = [[0, total], ...Array.from({ length: shown }, (_, i) => {
     const key = shift(sprint.start, i);
-    return [i + 1, total - pts(stories.filter((s2) => s2.done && s2.doneOn <= key))];
+    return [i + 1, total - stories.filter((s2) => s2.done && s2.doneOn <= key).length];
   })];
   const line = actual.map(([d, p]) => `${x(d)},${y(p)}`).join(" ");
 
   return (
     <section className={s.panel}>
-      <h3>Tide chart (burndown)</h3>
-      <svg className={s.tide} viewBox="0 0 340 130" role="img" aria-label={`${actual[actual.length - 1][1]} of ${total} points remaining`}>
+      <h3>Work remaining <small>How many objectives are left each day</small></h3>
+      <svg className={s.tide} viewBox="0 0 340 130" role="img" aria-label={`${actual[actual.length - 1][1]} of ${total} objectives remaining`}>
         <polygon points={`${x(0)},110 ${line} ${x(shown)},110`} />
         <line x1={x(0)} y1={y(total)} x2={x(days)} y2={y(0)} />
         <polyline points={line} />
@@ -374,7 +382,7 @@ function Tide({ sprint, stories, today }) {
         <text x="30" y="126">Day 1</text>
         <text x="330" y="126" textAnchor="end">Day {days}</text>
       </svg>
-      <p className={s.muted}>Dashed line: ideal pace. Solid line: points remaining.</p>
+      <p className={s.muted}>Dashed line: ideal pace. Solid line: objectives remaining.</p>
     </section>
   );
 }
@@ -398,7 +406,7 @@ function Standup({ sprint, people, today, save, live }) {
   return (
     <section className={s.panel}>
       <div className={s.top}>
-        <h3>Morning bell (daily standup)</h3>
+        <h3>Daily check-in <small>A short update on yesterday, today, and blockers</small></h3>
         <span key={rung} className={s.bell}><Bell size={22} /></span>
       </div>
       {todays.map((x) => (
@@ -431,19 +439,19 @@ function Standup({ sprint, people, today, save, live }) {
 
 function Port({ sprint, inSprint, move, goTo }) {
   const open = sprint.phase === "review";
-  const done = pts(inSprint.filter((x) => x.done));
+  const done = inSprint.filter((x) => x.done).length;
 
   return (
     <>
       <section className={`${s.panel} ${s.score}`}>
         <Trophy size={34} />
-        <h2>{done} of {sprint.committed} points delivered</h2>
+        <h2>{done} of {sprint.committed} {sprint.committedObjectives ? "objectives" : "points"} delivered</h2>
         <p className={s.muted}>Show the work, then mark what was accepted. The rest returns to the backlog.</p>
       </section>
       <ul className={s.list}>
         {inSprint.map((x) => (
           <li key={x.id} className={s.story} data-accepted={x.done}>
-            <span className={s.weight}>{x.points}</span>
+            <span className={s.priority} data-priority={priorityOf(x.priority)}>{priorityOf(x.priority)}</span>
             <div><b>{x.title}</b><small>{x.acceptance ? `Accept when: ${x.acceptance}` : "No acceptance criteria"}</small></div>
             <div className={s.storyActions}>
               <button type="button" aria-pressed={x.done} disabled={!open} onClick={() => move(x.id, x.done ? "review" : "done")}>
@@ -460,7 +468,7 @@ function Port({ sprint, inSprint, move, goTo }) {
 
 /* ---------- Stage 4: retrospective ---------- */
 
-const LANES = [["keep", "Keep", "What went well"], ["drop", "Drop", "What slowed us down"], ["try", "Try", "What we will change next"]];
+const LANES = [["keep", "What went well", "Keep doing what helped"], ["drop", "What slowed us down", "Name the blockers"], ["try", "What to try next", "Choose a small improvement"]];
 
 function Retro({ task, sprint, inSprint, save, goTo }) {
   const [drafts, setDrafts] = useState({});
@@ -476,7 +484,8 @@ function Retro({ task, sprint, inSprint, save, goTo }) {
     const accepted = inSprint.filter((x) => x.done);
     const record = {
       number: sprint.number, goal: sprint.goal, start: sprint.start, end: sprint.end,
-      committed: sprint.committed, completed: pts(accepted), stories: inSprint.length, accepted: accepted.length,
+      committed: sprint.committed, completed: sprint.committedObjectives ? accepted.length : pts(accepted), completedObjectives: accepted.length,
+      committedObjectives: sprint.committedObjectives ?? false, stories: inSprint.length, accepted: accepted.length,
       blockers: sprint.blockers, standups: sprint.standups.length, retro: sprint.retro,
     };
     goTo(

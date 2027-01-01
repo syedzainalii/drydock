@@ -11,6 +11,7 @@ import Tasks from "./tasks/TaskPorts";
 import Departures from "./tasks/Departures";
 import s from "./Daymark.module.css";
 import SkySwitch, { useSky } from "./SkySwitch";
+import Skeleton from "./Skeleton";
 
 const pages = [
   { key: "overview", label: "Harbour", href: "/", icon: Compass },
@@ -62,7 +63,7 @@ export default function TaskHabitDashboard({ view = "overview" }) {
       <SkySwitch mode={sky.mode} choose={sky.choose} />
       <main className={s.page}>
         {!data.loaded ? (
-          <p className={s.empty}>Casting off…</p>
+          <Skeleton view={view} />
         ) : view === "todo" ? (
           <>
             <Tasks data={data} />

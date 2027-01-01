@@ -443,7 +443,11 @@ export function TaskHabitProvider({ children }) {
     },
     
     deleteSubtask(taskId, id) {
-      editTask(taskId, (t) => settle(t, t.subtasks.filter((s) => s.id !== id)));
+      editTask(taskId, (t) => {
+        const subtasks = t.subtasks.filter((s) => s.id !== id).map((s) => ({ ...s, dependsOn: (s.dependsOn ?? []).filter((x) => x !== id) }));
+        const riskList = (t.riskList ?? []).map((r) => (r.itemId === id ? { ...r, itemId: "" } : r));
+        return settle({ ...t, riskList }, subtasks);
+      });
     },
     addCategory(name) {
       const clean = name.trim();

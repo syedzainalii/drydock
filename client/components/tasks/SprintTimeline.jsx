@@ -6,24 +6,24 @@ import s from "./SprintTimeline.module.css";
 
 const days = (a, b) => Math.round((fromKey(b) - fromKey(a)) / 86400000);
 const nice = (key) => fromKey(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-const pts = (list) => list.reduce((n, x) => n + (Number(x.points) || 0), 0);
 
 export default function SprintTimeline({ task, data }) {
-  const sprint = { number: 1, phase: "planning", history: [], capacity: 20, ...task.scrum };
+  const sprint = { number: 1, phase: "planning", history: [], capacity: 8, ...task.scrum,
+    capacity: task.scrum?.capacityObjectives ? task.scrum.capacity : 8 };
   const length = (parseInt(task.methodConfig?.sprintLength, 10) || 2) * 7;
   const load = task.subtasks.filter((x) => x.sprint === sprint.number);
   const running = sprint.phase !== "planning";
   const start = running ? sprint.start : data.today;
   const end = running ? sprint.end : shift(data.today, length - 1);
 
-  const rows = sprint.history.map((h) => ({ name: `Sprint ${h.number}`, from: h.start, to: h.end, state: "done", note: `${h.completed}/${h.committed} pts` }));
-  rows.push({ name: `Sprint ${sprint.number}`, from: start, to: end, state: running ? "now" : "plan", note: running ? `${pts(load.filter((x) => x.done))}/${pts(load)} pts` : "Not started" });
+  const rows = sprint.history.map((h) => ({ name: `Sprint ${h.number}`, from: h.start, to: h.end, state: "done", note: `${h.completed}/${h.committed} ${h.committedObjectives ? "objectives" : "points"}` }));
+  rows.push({ name: `Sprint ${sprint.number}`, from: start, to: end, state: running ? "now" : "plan", note: running ? `${load.filter((x) => x.done).length}/${load.length} objectives` : "Not started" });
 
   // Forecast the sprints still needed for the backlog, at the recent pace.
   const queue = task.subtasks.filter((x) => !x.done && x.sprint !== sprint.number);
-  const waiting = pts(queue);
+  const waiting = queue.length;
   const last = sprint.history.slice(-3);
-  const pace = Math.max(1, last.length ? last.reduce((n, h) => n + h.completed, 0) / last.length : Number(sprint.capacity) || 20);
+  const pace = Math.max(1, last.length ? last.reduce((n, h) => n + (h.completedObjectives ?? h.completed), 0) / last.length : Number(sprint.capacity) || 8);
   const more = queue.length ? Math.min(8, Math.max(1, Math.ceil(waiting / pace))) : 0;
   for (let i = 0; i < more; i += 1) {
     const from = shift(end, 1 + i * length);

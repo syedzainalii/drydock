@@ -56,6 +56,11 @@
 .story b { font-weight: 600; overflow-wrap: anywhere; }
 .story small { color: var(--muted); overflow-wrap: anywhere; }
 .weight { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 9px; background: var(--gold); color: #231600; font-size: 0.85rem; font-weight: 700; }
+.priority { display: inline-grid; place-items: center; flex: none; min-height: 28px; padding: 0 9px; border-radius: 99px; background: var(--water); color: #06202a; font-size: 0.72rem; font-weight: 700; }
+.priority[data-priority="Urgent"] { background: var(--storm); color: #2a0b02; }
+.priority[data-priority="High"] { background: #f2a65a; color: #2a1605; }
+.priority[data-priority="Medium"] { background: var(--gold); color: #231600; }
+.priority[data-priority="Low"] { background: var(--line); color: var(--ink); }
 .storyActions { display: flex; gap: 6px; margin-left: auto; }
 .scrum button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #231600; font-weight: 600; }
 
@@ -106,6 +111,14 @@
 @keyframes ring { 20% { rotate: 25deg; } 40% { rotate: -20deg; } 60% { rotate: 12deg; } 80% { rotate: -6deg; } }
 /* Two-column planning */
 .planner, .split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.guide { grid-column: 1 / -1; display: grid; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--glass); }
+.guide h2 { margin: 0; }
+.guide p { margin: 0; color: var(--muted); }
+.guide > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; }
+.guide > div[data-next="true"] { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.guide > div[data-done="true"] { color: var(--muted); text-decoration: line-through; }
+.guide > div > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--line); font-weight: 700; }
+.guide small { color: var(--muted); }
 .column { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; min-width: 0; }
 .gauge { position: relative; display: flex; gap: 2px; height: 34px; margin-top: 6px; border-radius: 10px; background: var(--line); }
 .gauge i { display: grid; place-items: center; min-width: 0; overflow: hidden; border-radius: 6px; background: var(--water); color: #06202a; font-size: 0.75rem; font-style: normal; font-weight: 700; transition: width 0.4s; }

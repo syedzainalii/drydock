@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Check, CirclePlus, Flag, LayoutGrid, Users } from "lucide-react";
 import { Header, markOpened } from "../shared";
 import { techniques } from "./techniques";
-import ProjectForm from "./ProjectForm";
 import s from "../Daymark.module.css";
 
 const methods = techniques.project;
+const ProjectForm = dynamic(() => import("./ProjectForm"), { ssr: false });
 export default function ProjectGoals({ data }) {
   const [method, setMethod] = useState("all");
   const [setup, setSetup] = useState(false);

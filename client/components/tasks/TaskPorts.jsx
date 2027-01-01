@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useDetail } from "../shared";
 import HistoryPanel from "./HistoryPanel";
-import MaintenanceTasks from "./MaintenanceTasks";
-import MaintenanceWorkspace from "./MaintenanceWorkspace";
 import PersonalTasks from "./PersonalTasks";
-import ProjectGoals from "./ProjectGoals";
-import ProjectWorkspace from "./ProjectWorkspace";
 import TaskDetail from "./TaskDetail";
 import s from "../Daymark.module.css";
 import { FolderKanban, History, ShipWheel, User, Wrench, X } from "lucide-react";
+import { TodoSkeleton } from "../Skeleton";
 
+const MaintenanceTasks = dynamic(() => import("./MaintenanceTasks"), { ssr: false });
+const MaintenanceWorkspace = dynamic(() => import("./MaintenanceWorkspace"), { ssr: false });
+const ProjectGoals = dynamic(() => import("./ProjectGoals"), { ssr: false });
+const ProjectWorkspace = dynamic(() => import("./ProjectWorkspace"), { ssr: false });
 
 const ports = [
   { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
@@ -63,7 +65,7 @@ export default function TaskPorts({ data }) {
     : task.space === "maintenance"
       ? <MaintenanceWorkspace key={task.id} task={task} data={data} close={close} />
       : <TaskDetail key={task.id} task={task} data={data} close={close} />;
-  if (space === null) return null;
+  if (space === null) return <TodoSkeleton />;
 
   const current = ports.find((p) => p.id === space);
   const open = helm || !current;

@@ -3,66 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2, X } from "lucide-react";
 import { techniques } from "./techniques";
+import { generatedRaci, methodDefaults, normalizeProject } from "./projectUtils";
 import s from "../Daymark.module.css";
 
 const methods = techniques.project;
 const projectTypes = ["Software", "Marketing", "Operations", "Construction", "Event", "Research", "Personal"];
 const statuses = ["Planning", "Active", "On hold", "Completed"];
 const priorities = ["Low", "Normal", "High", "Critical"];
-export const methodDefaults = {
-  waterfall: { phases: "Discovery, Design, Build, Verify, Release", approvals: "", changeControl: "", releaseTarget: "" },
-  scrum: { sprintLength: "2 weeks", sprintGoal: "", productOwner: "", scrumMaster: "", definitionOfDone: "" },
-  apf: { cycleLength: "2 weeks", hypothesis: "", experiment: "", learningGoal: "", decisionGate: "" },
-  cpm: { deadline: "", dependencies: "", float: "", criticalMilestone: "", scheduleBasis: "" },
-  kanban: { wipLimit: "3", flowColumns: "Backlog, Ready, In progress, Review, Done", cycleTimeGoal: "", cadence: "Weekly", bottleneck: "" },
-};
-
-export function generatedRaci(initial = {}) {
-  const team = (initial.team || "").split(",").map((x) => x.trim()).filter(Boolean).join(", ");
-  const stakeholders = (initial.stakeholders || "").split(",").map((x) => x.trim()).filter(Boolean).join(", ");
-  const informed = initial.visibility === "Organization" ? "Organization" : "Team";
-  const accountable = initial.owner || "Owner";
-  return [
-    { work: "Plan & scope", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
-    { work: "Execute work", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
-    { work: "Review & approve", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
-    { work: "Release / handoff", responsible: team || "Team", accountable, consulted: stakeholders || "Stakeholders", informed },
-  ];
-}
-
-export function normalizeProject(initial = {}, existingPhases = null) {
-  const method = initial.method ?? initial.technique ?? "scrum";
-  const methodConfig = { ...(methodDefaults[method] ?? {}), ...(initial.methodConfig ?? {}) };
-  if (existingPhases !== null) methodConfig.phases = existingPhases.join(", ");
-  return {
-    title: initial.title ?? "",
-    outcome: initial.outcome ?? "",
-    projectType: initial.projectType ?? initial.category ?? "Software",
-    method,
-    priority: initial.priority ?? "Normal",
-    visibility: initial.visibility ?? "Private",
-    owner: initial.owner ?? "",
-    stakeholders: initial.stakeholders ?? "",
-    team: initial.team ?? "",
-    startDate: initial.startDate ?? "",
-    endDate: initial.endDate ?? "",
-    budget: initial.budget ?? "",
-    capacity: initial.capacity ?? "",
-    economicBuffer: initial.economicBuffer ?? "",
-    timeBuffer: initial.timeBuffer ?? "",
-    status: initial.status ?? "Planning",
-    successCriteria: initial.successCriteria ?? "",
-    constraints: initial.constraints ?? "",
-    risks: initial.risks ?? "",
-    notes: initial.notes ?? "",
-    raciData: Array.isArray(initial.raciData) ? initial.raciData : generatedRaci(initial),
-    methodConfig,
-  };
-}
+export { generatedRaci, methodDefaults, normalizeProject };
 
 const stepTitles = ["Foundation", "People", "Schedule & budget", "Success & risk", "RACI"];
 
-export default function ProjectForm({ mode = "create", initialProject, editWaterfall, onSave, onClose }) {
+export default function ProjectForm({ mode = "create", initialProject, editWaterfall, onSave, onClose, saveError = "" }) {
   const isEdit = mode === "edit";
   const existingPhaseNames = editWaterfall?.existingPhases ?? null;
   const initial = useState(() => normalizeProject(initialProject, existingPhaseNames))[0];
@@ -352,7 +304,7 @@ export default function ProjectForm({ mode = "create", initialProject, editWater
           <button type="button" className={s.danger} onClick={back} disabled={!step}><ChevronLeft size={18} /> Back</button>
           <div className={s.editActions}>
             {isEdit && <button type="button" className={s.danger} onClick={requestClose}>Cancel</button>}
-            {isEdit ? <button type="submit" className={s.primary}><Check size={18} /> Save changes</button> :
+            {isEdit ? <><span role="alert" className={s.fieldError}>{saveError || Object.entries(errors).filter(([, value]) => value).map(([field, reason]) => `${field}: ${reason}`).join(" · ")}</span><button type="submit" className={s.primary}><Check size={18} /> Save changes</button></> :
               step < 4 ? <button type="button" className={s.primary} onClick={next}>Next <ChevronRight size={18} /></button> :
                 <button type="submit" className={s.primary}><Check size={18} /> Create project</button>}
           </div>
