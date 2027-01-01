@@ -21,11 +21,13 @@ export function plan1From(task) {
   const old = task.scrum ?? {};
   const config = task.methodConfig ?? {};
   const phase = old.phase ?? "planning";
+  const goal = old.goal ?? config.sprintGoal ?? "";
   return {
     id: PLAN1_ID,
     name: "Plan 1",
     sprintName: old.name ?? "",
-    goal: old.goal ?? config.sprintGoal ?? "",
+    goal,
+    goals: goal ? [{ id: `goal-${uid()}`, text: goal, done: false }] : [],
     start: old.start ?? "",
     end: old.end ?? "",
     length: lengthOf(config.sprintLength),
@@ -50,13 +52,26 @@ export function plan1From(task) {
 export function ensurePlans(task) {
   if (Array.isArray(task.plans) && task.plans.length) {
     const firstPlanId = task.plans[0]?.id ?? PLAN1_ID;
+    const plans = task.plans.map((plan) => {
+      const goals = Array.isArray(plan.goals) && plan.goals.length
+        ? plan.goals.filter((goal) => goal && typeof goal.text === "string").map((goal) => ({ id: goal.id || `goal-${uid()}`, text: goal.text, done: Boolean(goal.done) }))
+        : plan.goal ? [{ id: `goal-${uid()}`, text: plan.goal, done: false }] : [];
+      return { ...plan, goals, goal: goals.map((goal) => goal.text).join("; ") };
+    });
+    const needsGoals = task.plans.some((plan) => {
+      if (!Array.isArray(plan.goals)) return true;
+      if (plan.goals.some((goal) => !goal?.id)) return true;
+      const joined = plan.goals.map((goal) => goal.text).join("; ");
+      return plan.goal !== joined || (!plan.goals.length && Boolean(plan.goal));
+    });
     return {
-      plans: task.plans,
-      migrationNeeded: !task.plansMigrated,
-      change: task.plansMigrated ? null : {
+      plans,
+      migrationNeeded: !task.plansMigrated || needsGoals,
+      change: (!task.plansMigrated || needsGoals) ? {
+        plans,
         plansMigrated: true,
         subtasks: (task.subtasks ?? []).map((x) => (x.planId ? x : { ...x, planId: firstPlanId })),
-      },
+      } : null,
     };
   }
   const plan = plan1From(task);
@@ -78,6 +93,7 @@ export function newPlan(plans, config = {}) {
     name: `Plan ${plans.length + 1}`,
     sprintName: "",
     goal: "",
+    goals: [],
     start: "",
     end: "",
     length: lengthOf(config.sprintLength),

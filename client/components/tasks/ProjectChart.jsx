@@ -245,6 +245,15 @@ export default function ProjectChart({ task, data, go }) {
           {!orders.length && <p>Nothing needs you right now.</p>}
         </section>
         <section>
+          <h3>Sprint goals</h3>
+          {plans.map((plan) => (
+            <div key={plan.id} className={s.planGoals}>
+              <b>{plan.name}</b>
+              {plan.goals?.length ? <ul>{plan.goals.map((goal) => <li key={goal.id} data-done={goal.done}>{goal.text}</li>)}</ul> : <p>No goals set.</p>}
+            </div>
+          ))}
+        </section>
+        <section>
           <h3>Definition of done</h3>
           <p>{task.methodConfig?.definitionOfDone || "Add one in Edit project."}</p>
         </section>

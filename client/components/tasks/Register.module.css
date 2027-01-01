@@ -42,11 +42,15 @@
 .impactGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 
 /* Team directory */
-.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 22px; background: var(--glass); }
+.group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px; border: 1px solid var(--line); border-left:6px solid var(--role); border-radius: 22px; background: var(--glass); }
+.group[data-role="owner"] { --role:#f2a65a; --role-text:#231600; }
+.group[data-role="team"] { --role:#2fa9b5; --role-text:#06202a; }
+.group[data-role="stakeholders"] { --role:#e0a51e; --role-text:#231600; }
+.group[data-role="shareholders"] { --role:#9b7bd5; --role-text:#1b1026; }
 .group header small { color: var(--muted); }
 .group h2 span { padding: 1px 9px; border-radius: 99px; background: var(--line); font-family: var(--font-outfit), Outfit, sans-serif; font-size: 0.75rem; }
 .person { display: flex; align-items: center; gap: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
-.person i { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--water); color: #06202a; font-style: normal; font-size: 0.8rem; font-weight: 700; }
+.person i { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--role); color: var(--role-text); font-style: normal; font-size: 0.8rem; font-weight: 700; }
 .person span { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .person small { color: var(--muted); font-size: 0.75rem; }
 .reg .person button { flex: none; padding: 0; }

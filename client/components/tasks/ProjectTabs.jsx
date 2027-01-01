@@ -462,14 +462,6 @@ export function Notes({ task, data, onEdit }) {
         </div>
         <p>{task.notes || "No project note added."}</p>
       </div>
-      <button type="button" className={s.solid} onClick={() => setPopup(true)}><Plus size={18} /> Add to log</button>
-      {popup && <Modal title="Add to log" onClose={() => setPopup(false)}><form onSubmit={add} className={s.card}>
-        <textarea rows={2} aria-label="New log entry" placeholder="What happened or was decided?" value={text} onChange={(e) => setText(e.target.value)} />
-        <div className={s.pills}>
-          {kinds.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
-        </div>
-        <button type="submit" className={s.solid}><Plus size={18} /> Add to log</button>
-      </form></Modal>}
       <ol className={s.log}>
         {[...entries].sort((a, b) => b.pinned - a.pinned).map((n) => (
           <li key={n.id} className={s.card} data-pinned={n.pinned}>
@@ -482,6 +474,14 @@ export function Notes({ task, data, onEdit }) {
           </li>
         ))}
       </ol>
+      <button type="button" className={s.solid} onClick={() => setPopup(true)}><Plus size={18} /> Add to log</button>
+      {popup && <Modal title="Add to log" onClose={() => setPopup(false)}><form onSubmit={add} className={s.card}>
+        <textarea rows={2} aria-label="New log entry" placeholder="What happened or was decided?" value={text} onChange={(e) => setText(e.target.value)} />
+        <div className={s.pills}>
+          {kinds.map((k) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{k}</button>)}
+        </div>
+        <button type="submit" className={s.solid}><Plus size={18} /> Add to log</button>
+      </form></Modal>}
     </div>
   );
 }

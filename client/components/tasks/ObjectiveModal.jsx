@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link2, Search } from "lucide-react";
 import Modal from "../common/Modal";
 import { PRIORITIES, priorityOf } from "./objectiveUtils";
+import { ensurePlans, PLAN1_ID } from "./planUtils";
 import s from "./ObjectiveModal.module.css";
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -17,6 +18,8 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
     owner: objective?.owner ?? "",
     acceptance: objective?.acceptance ?? "",
     dependsOn: objective?.dependsOn ?? [],
+    startDate: objective?.startDate ?? objective?.startTime ?? "",
+    dueDate: objective?.dueDate ?? objective?.endDate ?? objective?.endTime ?? "",
     riskText: "",
     chance: 2,
     impact: 2,
@@ -26,7 +29,10 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
   const people = [...new Set([...names(task.owner), ...names(task.team), ...names(task.stakeholders), ...names(task.shareholders)])];
   const assigned = objective?.owner && !people.includes(objective.owner) ? [objective.owner] : [];
   const other = task.subtasks.filter((x) => x.id !== objective?.id);
-  const visible = other.filter((x) => x.title.toLowerCase().includes(search.toLowerCase()));
+  const plans = ensurePlans(task).plans;
+  const unfinished = other.filter((x) => !x.done && x.title.toLowerCase().includes(search.toLowerCase()));
+  const finishedLinked = other.filter((x) => x.done && draft.dependsOn.includes(x.id) && x.title.toLowerCase().includes(search.toLowerCase()));
+  const planOf = (x) => plans.find((p) => p.id === x.planId) ?? plans[0] ?? { id: PLAN1_ID, name: "Plan 1" };
   const set = (key, value) => setDraft((x) => ({ ...x, [key]: value }));
   const reaches = (from, target, seen = new Set()) => {
     if (from === target) return true;
@@ -43,6 +49,7 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
   const save = () => {
     const title = draft.title.trim();
     if (!title) { setError("Objective: enter a title."); return; }
+    if (draft.startDate && draft.dueDate && draft.dueDate < draft.startDate) { setError("Dates: due date cannot be before start date."); return; }
     const id = objective?.id ?? uid();
     if (objective && draft.dependsOn.some((from) => reaches(from, objective.id))) {
       setError("Order of work: that link would create a loop."); return;
@@ -57,6 +64,11 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
       owner: draft.owner.trim(),
       acceptance: draft.acceptance.trim(),
       dependsOn: draft.dependsOn,
+      startDate: draft.startDate,
+      startTime: "",
+      dueDate: draft.dueDate,
+      endDate: draft.dueDate,
+      endTime: "",
       done: objective?.done ?? false,
       sprint: objective?.sprint ?? null,
     };
@@ -86,19 +98,24 @@ export default function ObjectiveModal({ task, data, objective, onClose, onSaved
       <><button type="button" onClick={onClose}>Cancel</button><button type="button" className={s.save} onClick={save}>Save</button></>
     }>
       <div className={s.form}>
-        <section><h3>What needs to be done</h3><label>Objective title<input value={draft.title} onChange={(e) => set("title", e.target.value)} /></label><label>Acceptance criteria<textarea rows={3} value={draft.acceptance} onChange={(e) => set("acceptance", e.target.value)} /></label></section>
+        <section><h3>What needs to be done</h3><label>Objective title<input value={draft.title} onChange={(e) => set("title", e.target.value)} /></label><label>Acceptance criteria<textarea rows={3} value={draft.acceptance} onChange={(e) => set("acceptance", e.target.value)} /></label><label>Start date<input type="date" value={draft.startDate} onChange={(e) => set("startDate", e.target.value)} /></label><label>Due date<input type="date" min={draft.startDate || undefined} value={draft.dueDate} onChange={(e) => set("dueDate", e.target.value)} /></label></section>
         <section><h3>Priority and owner</h3><div className={s.priorities}>{PRIORITIES.map((p) => <button key={p} type="button" aria-pressed={draft.priority === p} data-priority={p} onClick={() => set("priority", p)}>{p}</button>)}</div><label>Assignee<select value={draft.owner} onChange={(e) => set("owner", e.target.value)}><option value="">Unassigned</option>{[...assigned, ...people].map((p) => <option key={p}>{p}</option>)}</select></label>{!people.length && <button type="button" onClick={() => { window.dispatchEvent(new Event("open-project-team")); onClose(); }}>Add person</button>}</section>
         <section><h3>Order of work</h3><p>Press a link when this objective must be done after that one.</p>
           {other.length > 6 && <label className={s.search}><Search size={16} /><input aria-label="Search objectives" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search objectives" /></label>}
-          <div className={s.links}>{visible.map((x) => {
+          <div className={s.links}>{plans.map((plan) => {
+            const items = unfinished.filter((x) => planOf(x).id === plan.id);
+            if (!items.length) return null;
+            return <div key={plan.id} className={s.planGroup}><b>{plan.name}</b>{items.map((x) => {
             const pressed = draft.dependsOn.includes(x.id);
             const reason = loopReason(x.id);
             const disabled = !pressed && Boolean(reason);
             return <div key={x.id} className={s.linkRow}>
               <button type="button" className={s.linkButton} aria-pressed={pressed} disabled={disabled} title={reason || (pressed ? "Remove link" : "Done after this")} onClick={() => toggle(x.id)}><Link2 size={18} /></button>
-              <span><b>{x.title}</b>{pressed && <small>Done after this</small>}{disabled && <small>{reason}</small>}</span>
+              <span><b>{x.title}</b><small>{x.sprint ? "In sprint" : "Waiting"}{pressed ? " · Done after this" : ""}</small>{disabled && <small>{reason}</small>}</span>
             </div>;
-          })}{!visible.length && <p>No objectives found.</p>}</div>
+            })}</div>;
+          })}{!unfinished.length && <p>No unfinished objectives found.</p>}</div>
+          {!!finishedLinked.length && <div className={s.finished}><h4>Already finished</h4>{finishedLinked.map((x) => <div key={x.id} className={s.linkRow}><button type="button" className={s.linkButton} aria-pressed="true" title="Remove finished link" onClick={() => toggle(x.id)}><Link2 size={18} /></button><span><b>{x.title}</b><small>Finished · Remove link</small></span></div>)}</div>}
         </section>
         <details className={s.risk}><summary>Risk (optional)</summary><div><label>Risk description<input value={draft.riskText} onChange={(e) => set("riskText", e.target.value)} /></label><label>Chance<select value={draft.chance} onChange={(e) => set("chance", Number(e.target.value))}>{[1,2,3].map((n) => <option key={n} value={n}>{words[n]}</option>)}</select></label><label>Impact<select value={draft.impact} onChange={(e) => set("impact", Number(e.target.value))}>{[1,2,3].map((n) => <option key={n} value={n}>{words[n]}</option>)}</select></label></div></details>
         {error && <p role="alert" className={s.error}>{error}</p>}

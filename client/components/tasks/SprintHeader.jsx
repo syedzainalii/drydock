@@ -30,7 +30,8 @@ export default function SprintHeader({ plans, selectedPlan, onSelect, onAdd, onE
         </div>
         <div className={s.title}>
           <small>{selectedPlan.name} · Sprint {sprint.number}</small>
-          <button type="button" onClick={onGoal}>{sprint.goal || "Set a goal for this sprint"} <Pencil size={14} /></button>
+          <button type="button" onClick={onGoal}>{sprint.goal || "Set the goal"} <Pencil size={14} /></button>
+          {selectedPlan.goals?.length > 0 && <ul className={s.goals}>{selectedPlan.goals.slice(0, 3).map((goal) => <li key={goal.id} data-done={goal.done}>{goal.text}</li>)}</ul>}
           <p>
             {sprint.start && sprint.end && sprint.phase !== "planning" ? `${nice(sprint.start)} to ${nice(sprint.end)}` : "Not started yet"}
             {left !== null && <em data-late={left < 0}>{left < 0 ? `${-left} days over` : left === 0 ? "Last day" : `${left} days left`}</em>}

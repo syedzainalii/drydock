@@ -70,7 +70,7 @@ export function Team({ task, data }) {
   return (
     <div className={s.reg}>
       {GROUPS.map((g) => (
-        <section key={g.key} className={s.group}>
+        <section key={g.key} className={s.group} data-role={g.key}>
           <header>
             <h2>{g.label} <span>{names(task[g.key]).length}</span></h2>
             <small>{g.note}</small>

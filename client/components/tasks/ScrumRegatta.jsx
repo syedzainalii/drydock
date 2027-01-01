@@ -8,6 +8,7 @@ import SprintPlanner from "./SprintPlanner";
 import SprintHeader from "./SprintHeader";
 import { priorityOf } from "./objectiveUtils";
 import Modal from "../common/Modal";
+import GoalModal from "./GoalModal";
 import ObjectiveModal from "./ObjectiveModal";
 import { ensurePlans, newPlan, PLAN1_ID, defaultStageList } from "./planUtils";
 
@@ -154,7 +155,7 @@ export default function ScrumRegatta({ task, data }) {
         {stages.find((x) => x.id === stage)?.type === "improvement" && <Retro {...shared} />}
         {stages.find((x) => x.id === stage)?.type === "custom" && <CustomStage {...shared} stage={stages.find((x) => x.id === stage)} isLast={stages.at(-1)?.id === stage} onFinish={finishPlan} />}
       </div>
-      {goalPopup && <Modal title="Edit sprint goal" onClose={() => setGoalPopup(false)} footer={<><button type="button" onClick={() => setGoalPopup(false)}>Cancel</button><button type="button" onClick={() => { save({ goal: document.querySelector('[aria-label="Sprint goal"]').value }); setGoalPopup(false); }}>Save</button></>}><label>Sprint goal<textarea aria-label="Sprint goal" rows={3} defaultValue={sprint.goal} /></label></Modal>}
+      {goalPopup && <GoalModal plan={selectedPlan} onClose={() => setGoalPopup(false)} onSave={editPlan} />}
       {donePopup && <Modal title="Edit definition of done" onClose={() => setDonePopup(false)} footer={<><button type="button" onClick={() => setDonePopup(false)}>Cancel</button><button type="button" onClick={() => { saveDefinition(document.querySelector('[aria-label="Definition of done"]').value); setDonePopup(false); }}>Save</button></>}><label>Definition of done<textarea aria-label="Definition of done" rows={4} defaultValue={config.definitionOfDone ?? ""} /></label></Modal>}
       {editSprintPopup && <EditSprint task={task} sprint={sprint} data={data} save={save} onClose={() => setEditSprintPopup(false)} />}
       {stagePopup && <EditStages task={task} plan={selectedPlan} stages={stages} onClose={() => setStagePopup(false)} onSave={(next, subtasks) => {

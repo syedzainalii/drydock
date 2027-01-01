@@ -15,6 +15,10 @@
 .search { display:flex!important; grid-auto-flow:column; align-items:center; gap:7px; padding:0 10px; border:1px solid var(--line); border-radius:12px; background:var(--glass); }
 .search input { min-height:42px; border:0; background:transparent; padding:0; }
 .links { display:grid; gap:7px; }
+.planGroup { display:grid; gap:7px; padding:8px; border-left:4px solid var(--accent); }
+.planGroup>b { font-size:.85rem; }
+.finished { display:grid; gap:7px; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); }
+.finished h4 { margin:0; }
 .linkRow { display:flex; align-items:center; gap:10px; padding:8px; border:1px solid var(--line); border-radius:12px; }
 .linkButton { display:grid; place-items:center; flex:none; width:42px; height:42px; border:1px solid var(--line); border-radius:12px; background:var(--glass); }
 .linkButton[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }

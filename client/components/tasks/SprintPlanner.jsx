@@ -95,9 +95,6 @@ export default function SprintPlanner({ data, task, sprint, stories, inSprint, b
           <div className={s.slots} data-over={load > capacity}>
             {Array.from({ length: Math.min(30, Math.max(capacity, load)) }, (_, i) => <i key={i} data-full={i < load} data-extra={i >= capacity} />)}
           </div>
-          {planning && velocity !== null && velocity > 0 && velocity !== capacity && (
-            <button type="button" className={s.hintButton} onClick={() => setCapacity(velocity)}>You usually finish {velocity}. Use that</button>
-          )}
           <ul>{inSprint.map((x, i) => card(x, i, true))}</ul>
           {!load && <p className={s.empty}>Drag objectives here, or press the arrow on one.</p>}
           {planning

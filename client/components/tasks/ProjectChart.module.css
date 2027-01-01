@@ -63,11 +63,15 @@
 .foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .foot section { display: grid; align-content: start; gap: 8px; padding: 16px; overflow-wrap: anywhere; }
 .foot p { margin: 0; font-size: 0.9rem; }
+.planGoals { display:grid; gap:4px; }
+.planGoals b { color:var(--c, var(--ink)); font-size:.82rem; }
+.planGoals ul { display:grid; gap:3px; margin:0; padding-left:18px; font-size:.82rem; }
+.planGoals li[data-done="true"] { color:var(--muted); text-decoration:line-through; }
 .foot .soft { color: var(--muted); font-size: 0.8rem; }
 .bridge .foot button { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 42px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--sheet); text-align: left; }
 @media (min-width: 900px) {
   .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .body[data-open="true"] { grid-template-columns: minmax(0, 1fr) 280px; }
-  .foot { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .foot { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
