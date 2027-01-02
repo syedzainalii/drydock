@@ -16,6 +16,7 @@ const MaintenanceTasks = dynamic(() => import("./maintenance/MaintenanceTasks"),
 const MaintenanceWorkspace = dynamic(() => import("./maintenance/MaintenanceWorkspace"), { ssr: false });
 const ProjectGoals = dynamic(() => import("./projects/ProjectGoals"), { ssr: false });
 const ProjectWorkspace = dynamic(() => import("./projects/ProjectWorkspace"), { ssr: false });
+const MethodWorkspace = dynamic(() => import("./personal/MethodWorkspace"), { ssr: false });
 
 const ports = [
   { id: "personal", name: "Personal Tasks", note: "Your own day", icon: User, Screen: PersonalTasks },
@@ -60,6 +61,12 @@ export default function TaskPorts({ data }) {
     window.scrollTo(0, 0);
   };
 
+    // "#method-eisenhower" (optionally "-add") opens that method's screen.
+  if (openId.startsWith("method-")) {
+    const [, method, start] = openId.split("-");
+    return <MethodWorkspace key={openId} method={method} start={start} data={data} close={close} />;
+  }
+  
   if (task) return task.space === "project"
     ? <ProjectWorkspace key={task.id} task={task} data={data} close={close} />
     : task.space === "maintenance"

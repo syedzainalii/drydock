@@ -62,7 +62,7 @@ function Preview({ item }) {
     </article>
   );
 }
-export default function PersonalOverview({ data, onNew }) {
+export default function PersonalOverview({ data, onNew, onOpen }) {
   const [method, setMethod] = useState("all");
   const [sort, setSort] = useState("attention");
   const [query, setQuery] = useState("");
@@ -78,7 +78,7 @@ export default function PersonalOverview({ data, onNew }) {
       <Header eyebrow={`${all.length} in your sky · ${need} need you`} title="Personal Tasks"><button type="button" className={s.launch} onClick={onNew}><CirclePlus size={18} /> New task</button></Header>
       <div className={s.methods} role="group" aria-label="Personal task method">{choices.map((x) => {
         const count = x.id === "all" ? all.length : all.filter((y) => y.task.technique === x.id).length;
-        return <button key={x.id} type="button" aria-pressed={method === x.id} data-empty={!count} onClick={() => setMethod(x.id)}><Glyph id={x.id} /><b>{count}</b><span>{x.name}</span></button>;
+        return <button key={x.id} type="button" aria-pressed={method === x.id} data-empty={!count} onClick={() => (x.id === "all" ? setMethod("all") : onOpen(x.id))}><Glyph id={x.id} /><b>{count}</b><span>{x.name}</span></button>;
       })}</div>
       {method !== "all" && <p className={s.muted}>{methods.find((x) => x.id === method)?.hint}</p>}
       <div className={s.deck}>

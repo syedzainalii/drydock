@@ -56,7 +56,7 @@ export default function SubtaskEditor({ task, data }) {
   };
 
   return (
-    <details className={`${s.glass} ${s.manage}`}>
+    <details className={`${s.glass} ${s.manage}`} open>
       <summary>Edit subtask</summary>
       <ul ref={listRef} className={s.editList}>
         {items.map((x, i) => (
