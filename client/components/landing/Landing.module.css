@@ -1,0 +1,53 @@
+.harbour { --fog: #dfe9f2; display: grid; gap: 14px; }
+:global([data-phase="dawn"]) .harbour { --fog: #f6ddd6; }
+:global([data-phase="dusk"]) .harbour { --fog: #5a4a78; }
+:global([data-phase="night"]) .harbour { --fog: #070920; }
+
+.hero { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.hero small { color: var(--accent); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
+.harbour .hero h1 { font-family: var(--font-ovo), Ovo, serif; font-size: clamp(1.9rem, 5vw, 3.6rem); font-weight: 400; line-height: 1.1; }
+.harbour .hero p { max-width: 46ch; color: var(--muted); }
+
+.sea { position: relative; height: 520px; overflow: hidden; border: 1px solid var(--line); border-radius: 36px; background: radial-gradient(120% 90% at 50% 100%, color-mix(in srgb, var(--water) 45%, transparent), transparent), var(--glass); touch-action: pan-y; cursor: crosshair; }
+.sea ul { position: absolute; inset: 0; margin: 0; }
+.sea li { position: absolute; z-index: 1; translate: -50% -50%; width: 170px; text-align: center; }
+.sea li[data-found="true"] { z-index: 3; }
+.harbour .sea a { display: grid; justify-items: center; gap: 3px; cursor: pointer; }
+.mound { position: relative; display: grid; place-items: center; width: 70px; height: 70px; margin-bottom: 14px; border: 2px solid var(--line); border-radius: 50%; background: var(--sheet); transition: transform 0.25s, background 0.25s; }
+.mound::after { content: ""; position: absolute; z-index: -1; bottom: -14px; width: 120px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--gold) 55%, var(--water)); }
+.sea b { font-family: var(--font-ovo), Ovo, serif; font-size: 1.2rem; font-weight: 400; }
+.sea em { padding: 1px 10px; border-radius: 99px; background: var(--sheet); font-size: 0.75rem; font-style: normal; font-weight: 600; }
+.sea li small { color: var(--muted); font-size: 0.76rem; line-height: 1.35; opacity: 0; transition: opacity 0.3s; }
+.sea li[data-found="true"] small { opacity: 1; }
+.sea li[data-found="true"] .mound { border-color: var(--gold); background: var(--gold); color: #231600; box-shadow: 0 0 34px color-mix(in srgb, var(--gold) 70%, transparent); animation: found 0.5s ease-out; }
+.harbour .sea a:hover .mound { transform: translateY(-6px); }
+
+/* Fog by day, darkness by night */
+.fog { position: absolute; inset: 0; z-index: 2; fill: var(--fog); opacity: 0.97; pointer-events: none; transition: opacity 1s; }
+.sea[data-all="true"] .fog { opacity: 0; }
+.glow { position: absolute; z-index: 2; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 28%, transparent), transparent); pointer-events: none; }
+.harbour .sea .hint { position: absolute; z-index: 4; left: 50%; bottom: 16px; translate: -50% 0; width: max-content; max-width: calc(100% - 24px); padding: 6px 14px; border-radius: 99px; background: var(--sheet); font-size: 0.8rem; text-align: center; pointer-events: none; }
+.route { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 4 8; opacity: 0; transition: opacity 1s; }
+.route polyline { vector-effect: non-scaling-stroke; }
+.sea[data-all="true"] .route { opacity: 0.8; }
+
+.log { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; }
+.log > div { display: grid; gap: 5px; margin-right: auto; font-size: 0.85rem; font-weight: 600; }
+.log > div div { display: flex; gap: 5px; }
+.log i { width: 26px; height: 6px; border-radius: 9px; background: var(--line); }
+.log i[data-on="true"] { background: var(--gold); }
+.harbour .log button, .harbour .log .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 99px; background: var(--glass); font-size: 0.9rem; }
+.harbour .log .cta { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+@keyframes found { 40% { scale: 1.25; } }
+
+@media (min-width: 700px) { .sea { height: clamp(420px, calc(100dvh - 390px), 620px); } }
+@media (max-width: 699px) {
+  .sea li { width: 46%; }
+  .mound { width: 58px; height: 58px; }
+  .mound::after { width: 96px; height: 24px; bottom: -11px; }
+  .sea li small { display: none; }
+  .sea b { font-size: 1.05rem; }
+  /* Keep the hint clear of the bottom dock. */
+  .harbour .sea .hint { bottom: auto; top: 33.5%; }
+}
+@media (prefers-reduced-motion: reduce) { .sea li[data-found="true"] .mound { animation: none; } }

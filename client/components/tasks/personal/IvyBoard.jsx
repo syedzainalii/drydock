@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, GripVertical, Plus, X } from "lucide-react";
+import { Check, GripVertical, Plus, Waves, X } from "lucide-react";
 import { markOpened } from "../../shared";
 import { shift } from "../../TaskHabitContext";
 import { IVY_LIMIT, ivyLists } from "../techniques";
-import s from "../../Daymark.module.css";
+import b from "./Boards.module.css";
 
 const reorder = (list, from, to) => {
   const next = [...list];
@@ -59,87 +59,90 @@ export default function IvyBoard({ tasks, all, today, listDay, onListDay, onTogg
     save(reorder(list, i, to));
   };
 
+  const doneCount = list.filter((t) => t.done).length;
+  const rank = (t) => preview.indexOf(t) + 1 + (planning ? lists.carried : 0);
+
   return (
-    <div className={`${s.matrix} ${s.pond}`}>
-      <section className={`${s.quad} ${s.ivy}`} aria-label="Your six">
-        <div className={s.ivyTabs} role="radiogroup" aria-label="Which day">
+    <div className={b.board} data-wide>
+      <div className={b.tideTop}>
+        <div className={b.tabs} role="radiogroup" aria-label="Which day">
           {[["today", "Today"], ["tomorrow", "Plan tomorrow"]].map(([id, name]) => (
-            <button key={id} type="button" role="radio" aria-checked={(listDay === "tomorrow") === (id === "tomorrow")} onClick={() => onListDay(id)}>
-              {name}
-            </button>
+            <button key={id} type="button" role="radio" aria-checked={planning === (id === "tomorrow")} onClick={() => onListDay(id)}>{name}</button>
           ))}
         </div>
-        {planning && lists.carried > 0 && (
-          <p className={s.ivyNote}>Unfinished from today ({lists.carried}) will go first.</p>
-        )}
-        {!planning && list.length > 0 && !current && <p className={s.ivyNote}>All lanterns lit. Voyage complete!</p>}
+        <div className={b.meter} role="img" aria-label={`${doneCount} of ${list.length} done`}>
+          {Array.from({ length: IVY_LIMIT }, (_, i) => <i key={i} data-on={i < doneCount} data-set={i < list.length} />)}
+        </div>
+        <small>{planning ? `${list.length} planned` : `${doneCount} of ${list.length} done`}</small>
+      </div>
 
+      <section className={b.now} data-quiet={!current} aria-live="polite">
+        <span className={b.numeral}>{current ? list.indexOf(current) + 1 : <Waves size={44} />}</span>
+        <div>
+          <small className={b.kicker}>{planning ? "Tomorrow" : current ? "Only this one, now" : list.length ? "All six tides in" : "Start here"}</small>
+          {current ? (
+            <a href={`#${current.id}`} className={b.big} onClick={markOpened}>{current.title}</a>
+          ) : (
+            <p className={b.big}>{planning ? "Rank tonight, sail tomorrow" : list.length ? "Voyage complete!" : "Choose up to six, most important first"}</p>
+          )}
+          {planning && lists.carried > 0 && <small>{lists.carried} unfinished from today will go first.</small>}
+        </div>
+        {current && <button type="button" className={b.main} onClick={() => onToggle(current.id)}><Check size={18} /> Done, next</button>}
+      </section>
+
+      <div className={b.tides}>
         <ol ref={listRef}>
           {list.map((t, i) => (
             <li
               key={t.id}
               data-row
+              className={b.step}
               data-done={t.done}
               data-now={current === t}
               data-dragging={drag?.from === i}
-              style={{ order: preview.indexOf(t) }}
+              style={{ order: preview.indexOf(t), "--i": preview.indexOf(t) }}
             >
+              <i>{rank(t)}</i>
+              <a href={`#${t.id}`} onClick={markOpened}>
+                <b>{t.big ? "🐸 " : ""}{t.title}</b>
+                <small>{t.category}{t.time !== "Anytime" && ` · ${t.time}`}</small>
+              </a>
+              {!planning && t.done && (
+                <button type="button" className={b.tick} role="checkbox" aria-checked="true" aria-label={`Done: ${t.title}`} onClick={() => onToggle(t.id)}><Check size={14} strokeWidth={3.5} /></button>
+              )}
               <button
                 type="button"
-                className={s.grip}
+                className={b.grip}
                 aria-label={`Move ${t.title} (drag, or use the arrow keys)`}
                 onPointerDown={(e) => { e.preventDefault(); setDrag({ from: i, to: i }); }}
                 onKeyDown={(e) => onKey(e, i)}
               >
-                <GripVertical size={16} />
+                <GripVertical size={17} />
               </button>
-              <i>{preview.indexOf(t) + 1 + (planning ? lists.carried : 0)}</i>
-              <a href={`#${t.id}`} onClick={markOpened}>
-                <b>{t.big ? "🐸 " : ""}{t.title}</b>
-                <small>{current === t ? "Now · " : ""}{t.category}{t.time !== "Anytime" && ` · ${t.time}`}</small>
-              </a>
-              {!planning && (
-                // Only the current task (or a finished one) can be ticked.
-                <button type="button" className={s.ivyTick} role="checkbox" aria-checked={t.done} aria-label={`Done: ${t.title}`} disabled={!t.done && current !== t} onClick={() => onToggle(t.id)}>
-                  {(t.done || current === t) && <Check size={16} strokeWidth={3} />}
-                </button>
-              )}
-              <button type="button" className={s.ivyRemove} aria-label={`Remove ${t.title} from the list`} onClick={() => save(list.filter((x) => x !== t))}>
-                <X size={15} />
-              </button>
+              <button type="button" className={b.plus} aria-label={`Remove ${t.title} from the list`} onClick={() => save(list.filter((x) => x !== t))}><X size={15} /></button>
             </li>
           ))}
           {Array.from({ length: Math.max(0, room) }, (_, i) => (
-            <li key={`empty-${i}`} className={s.ivyEmpty} style={{ order: 10 + i }}>
-              <button type="button" onClick={() => onAdd(listDay)}>
-                <i>{list.length + i + 1 + (planning ? lists.carried : 0)}</i> <Plus size={15} /> Add a task
-              </button>
+            <li key={`empty-${i}`} className={b.slot} style={{ order: 10 + i, "--i": list.length + i }}>
+              <button type="button" onClick={() => onAdd(listDay)}><i>{list.length + i + 1 + (planning ? lists.carried : 0)}</i><Plus size={15} /> Add a task</button>
             </li>
           ))}
         </ol>
-      </section>
+      </div>
 
-      <section className={s.quad} data-q="q3" aria-label="Waiting">
-        <header>
-          <h2>Waiting</h2>
-          <small>{room > 0 ? `room for ${room}` : "list is full"}</small>
-        </header>
+      <section className={b.shore} aria-label="Waiting">
+        <header><h2>On the shore</h2><small>{room > 0 ? `room for ${room}` : "list is full"}</small></header>
         {waiting.length ? (
-          <ul>
+          <ul className={b.pads}>
             {waiting.map((t) => (
-              <li key={t.id}>
-                <a href={`#${t.id}`} onClick={markOpened}>
-                  <b>{t.big ? "🐸 " : ""}{t.title}</b>
-                  <small>{t.category}</small>
-                </a>
-                <button type="button" className={s.ivyRemove} disabled={room <= 0} aria-label={`Add ${t.title} to the list`} onClick={() => save([...list, t])}>
-                  <Plus size={18} />
-                </button>
+              <li key={t.id} className={b.ticket}>
+                <a href={`#${t.id}`} onClick={markOpened}><b>{t.big ? "🐸 " : ""}{t.title}</b><small>{t.category}</small></a>
+                <button type="button" className={b.plus} disabled={room <= 0} aria-label={`Add ${t.title} to the list`} onClick={() => save([...list, t])}><Plus size={18} /></button>
               </li>
             ))}
           </ul>
         ) : (
-          <p>No Tasks</p>
+          <p className={b.blank}>Nothing waiting.</p>
         )}
       </section>
     </div>

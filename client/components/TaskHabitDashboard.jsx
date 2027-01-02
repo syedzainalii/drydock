@@ -11,6 +11,7 @@ import Tasks from "./tasks/TaskPorts";
 import Departures from "./tasks/Departures";
 import s from "./Daymark.module.css";
 import SkySwitch, { useSky } from "./SkySwitch";
+import Landing from "./landing/Landing";
 import Skeleton from "./Skeleton";
 
 const pages = [
@@ -76,7 +77,7 @@ export default function TaskHabitDashboard({ view = "overview" }) {
         ) : view === "cove" ? (
           <Cove data={data} />
         ) : (
-          <Overview data={data} greeting={greetingFor(hour)} />
+          <Landing data={data} greeting={greetingFor(hour)} />
         )}
       </main>
 
