@@ -1,172 +1,112 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
-import { FolderKanban, Timer, TowerControl, Trophy, User, Wrench } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import s from "./Landing.module.css";
 
-const KEY = "daymark-lit";
-
-// x and y are the island's place in the harbour, in percent: [wide screen, phone].
-const islands = [
-  { id: "personal", name: "Personal Tasks", line: "Plan your own day with Eisenhower, Eat the Frog or Ivy Lee.", href: "/todo", space: "personal", icon: User, wide: [15, 30], tall: [27, 15] },
-  { id: "habits", name: "Habits", line: "Keep a lighthouse burning for every streak.", href: "/habit", icon: TowerControl, wide: [38, 70], tall: [73, 21] },
-  { id: "project", name: "Projects", line: "Run real projects with Scrum, Waterfall and more.", href: "/todo", space: "project", icon: FolderKanban, wide: [50, 25], tall: [27, 47] },
-  { id: "focus", name: "Focus", line: "Set a timer and sail through one task.", href: "/focus", icon: Timer, wide: [65, 70], tall: [73, 53] },
-  { id: "maintenance", name: "Maintenance", line: "Never miss a service or a repair.", href: "/todo", space: "maintenance", icon: Wrench, wide: [84, 32], tall: [27, 79] },
-  { id: "cove", name: "Cove", line: "See the miles and islands you have earned.", href: "/cove", icon: Trophy, wide: [88, 78], tall: [73, 85] },
+// Each struggle points to the tool that answers it.
+const struggles = [
+  { id: "eisenhower", ask: "Everything feels urgent", tool: "Eisenhower", answer: "Sort what is urgent from what truly matters, and see what to do first.", cta: "Sort my tasks", href: "/todo/#method-eisenhower-overview", space: "personal", tone: "#e8663d" },
+  { id: "frog", ask: "I keep putting one thing off", tool: "Eat the Frog", answer: "Name the task you are avoiding, take one small bite, and finish it first.", cta: "Meet my frog", href: "/todo/#method-frog-overview", space: "personal", tone: "#2f9e62" },
+  { id: "ivylee", ask: "I juggle too many things", tool: "Ivy Lee", answer: "Pick six, put them in order, and work on only one at a time.", cta: "Pick my six", href: "/todo/#method-ivylee-overview", space: "personal", tone: "#e0a21b" },
+  { id: "project", ask: "My project has no clear path", tool: "Projects", answer: "Plan it with Scrum, Waterfall and more, with your team, risks and timeline in one place.", cta: "Chart a project", href: "/todo/", space: "project", tone: "#2f8fd6" },
+  { id: "maintenance", ask: "Things break before I notice", tool: "Maintenance", answer: "Schedule services and track repairs before they become expensive.", cta: "Look after my things", href: "/todo/", space: "maintenance", tone: "#8b6fd6" },
+  { id: "habits", ask: "I can't stay consistent", tool: "Habits", answer: "Light a lighthouse each day and watch your streak grow.", cta: "Start a habit", href: "/habit/", tone: "#d6568f" },
+  { id: "focus", ask: "I get distracted", tool: "Focus", answer: "Set a timer, choose one task, and sail until it rings.", cta: "Start focusing", href: "/focus/", tone: "#1fa3a3" },
 ];
 
-function live(id, data) {
-  const open = (space) => data.tasks.filter((t) => t.space === space && !t.done).length;
-  if (id === "habits") return `${data.habits.filter((h) => h.history.includes(data.today)).length}/${data.habits.length} lit today`;
-  if (id === "focus") return `${(data.log?.focus ?? []).filter((f) => f.day === data.today).reduce((n, f) => n + f.minutes, 0)} min today`;
-  if (id === "cove") return `${data.miles} miles sailed`;
-  return `${open(id)} open`;
+const remember = (space) => {
+  if (!space) return;
+  try {
+    localStorage.setItem("daymark-space", space);
+  } catch {
+    // The Tasks page will ask instead.
+  }
+};
+
+const many = (n) => Array.from({ length: n }, (_, i) => i);
+const dots = (n) => many(n).map((i) => <i key={i} style={{ "--i": i }} />);
+
+// A small moving picture of how each tool works.
+function Art({ id }) {
+  return (
+    <div className={`${s.art} ${s[id]}`} aria-hidden="true">
+      {id === "eisenhower" && ["Do now", "Plan", "Hand off", "Let go"].map((name, i) => <div key={name} style={{ "--i": i }}><b>{name}</b>{dots(3 - Math.min(i, 2))}</div>)}
+      {id === "frog" && <><span>🐸</span>{dots(3)}</>}
+      {id === "ivylee" && many(6).map((i) => <div key={i} style={{ "--i": i }}><b>{i + 1}</b><i /></div>)}
+      {id === "project" && many(5).map((i) => <i key={i} style={{ "--i": i }} />)}
+      {id === "maintenance" && <>{dots(12)}<span>🔧</span></>}
+      {id === "habits" && dots(28)}
+      {id === "focus" && <><span>25:00</span><i /></>}
+    </div>
+  );
 }
 
 export default function Landing({ data, greeting }) {
-  const sea = useRef(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  const [lamp, setLamp] = useState(null); // null: the lamp wanders by itself
-  const [drift, setDrift] = useState({ x: 0.5, y: 0.5 });
-  const [lit, setLit] = useState([]);
-  const uid = useId().replace(/:/g, "");
-  const hidden = useRef(false); // was the tapped island still in the fog?
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true); // until the visitor chooses
+  const [held, setHeld] = useState(false);
+  const now = struggles[active];
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      if (Array.isArray(saved)) setLit(saved);
-    } catch {
-      // Start in the fog.
-    }
-    const watch = new ResizeObserver(([entry]) => setSize({ w: entry.contentRect.width, h: entry.contentRect.height }));
-    watch.observe(sea.current);
-    return () => watch.disconnect();
-  }, []);
+    if (!auto || held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timer = setTimeout(() => setActive((i) => (i + 1) % struggles.length), 5000);
+    return () => clearTimeout(timer);
+  }, [active, auto, held]);
 
-  const save = (next) => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(next));
-    } catch {
-      // Not essential.
-    }
-    return next;
-  };
-  const reveal = (...ids) => setLit((old) => (ids.every((id) => old.includes(id)) ? old : save([...new Set([...old, ...ids])])));
-  const all = lit.length >= islands.length;
-  const tall = size.w > 0 && size.w < 700;
-  const place = (island) => (tall ? island.tall : island.wide);
+  const open = (space) => data.tasks.filter((t) => t.space === space && !t.done).length;
+  const focused = (data.log?.focus ?? []).filter((f) => f.day === data.today).reduce((n, f) => n + f.minutes, 0);
+  const note = {
+    project: `${open("project")} open`,
+    maintenance: `${open("maintenance")} open`,
+    habits: `${data.habits.filter((h) => h.history.includes(data.today)).length}/${data.habits.length} lit today`,
+    focus: `${focused} min today`,
+  }[now.id] ?? `${open("personal")} personal tasks open`;
 
-  // Until someone takes the lamp, it sweeps the water to show what it does.
-  useEffect(() => {
-    if (lamp || all || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let frame;
-    const move = (t) => {
-      setDrift({ x: 0.5 + 0.38 * Math.sin(t / 2100), y: 0.5 + 0.3 * Math.sin(t / 1300) });
-      frame = requestAnimationFrame(move);
-    };
-    frame = requestAnimationFrame(move);
-    return () => cancelAnimationFrame(frame);
-  }, [lamp, all]);
-
-  const beam = lamp ?? { x: drift.x * size.w, y: drift.y * size.h };
-  const radius = tall ? 95 : 170;
-
-  const aim = (e) => {
-    const box = sea.current.getBoundingClientRect();
-    const point = { x: e.clientX - box.left, y: e.clientY - box.top };
-    setLamp(point);
-    const found = islands.filter((i) => {
-      const [px, py] = place(i);
-      return Math.hypot((px / 100) * size.w - point.x, (py / 100) * size.h - point.y) < radius * 0.7;
-    });
-    if (found.length) reveal(...found.map((i) => i.id));
-  };
-
-  const dock = (island) => (e) => {
-    if (hidden.current || !lit.includes(island.id)) {
-      hidden.current = false;
-      e.preventDefault(); // the first tap only finds the island
-      reveal(island.id);
-      return;
-    }
-    if (island.space) {
-      try {
-        localStorage.setItem("daymark-space", island.space);
-      } catch {
-        // The Tasks page will ask instead.
-      }
-    }
-  };
+  const today = [
+    ["Tasks open", data.tasks.filter((t) => !t.done).length, "/todo/"],
+    ["Habits lit", `${data.habits.filter((h) => h.history.includes(data.today)).length}/${data.habits.length}`, "/habit/"],
+    ["Focus minutes", focused, "/focus/"],
+    ["Miles sailed", data.miles, "/cove/"],
+  ];
 
   return (
-    <div className={s.harbour} data-wide>
+    <div className={s.landing} data-wide style={{ "--tone": now.tone }}>
       <header className={s.hero}>
         <small>{greeting} · Welcome to Drydock</small>
-        <h1>{all ? "Your harbour is lit." : "Lost in the fog of things to do?"}</h1>
-        <p>One harbour for your tasks, projects, maintenance, habits and focus. No account needed.</p>
+        <h1>What&apos;s slowing you down?</h1>
+        <p>Choose what sounds like you. Drydock brings the right way to fix it.</p>
       </header>
 
-      <div className={s.sea} ref={sea} onPointerMove={aim} onPointerDown={aim} data-all={all}>
-        <svg className={s.route} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={islands.filter((i) => lit.includes(i.id)).map((i) => place(i).join(",")).join(" ")} />
-        </svg>
-
-        <ul>
-          {islands.map((island) => {
-            const found = lit.includes(island.id);
-            const [x, y] = place(island);
-            const Icon = island.icon;
-            return (
-              <li key={island.id} style={{ left: `${x}%`, top: `${y}%` }} data-found={found}>
-                <Link href={island.href} onClick={dock(island)} onPointerDownCapture={() => { hidden.current = !found; }} onFocus={(e) => e.target.matches(":focus-visible") && reveal(island.id)} aria-label={`${island.name}. ${island.line}`}>
-                  <span className={s.mound}><Icon size={28} /></span>
-                  <b>{island.name}</b>
-                  <em>{live(island.id, data)}</em>
-                  <small>{island.line}</small>
-                </Link>
-              </li>
-            );
-          })}
+      <div className={s.main} onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)}>
+        <ul className={s.asks}>
+          {struggles.map((x, i) => (
+            <li key={x.id} style={{ "--tone": x.tone }}>
+              <button type="button" aria-pressed={i === active} onClick={() => { setActive(i); setAuto(false); }}>
+                <span>{x.ask}</span>
+                <ArrowRight size={18} />
+                {i === active && auto && !held && <i />}
+              </button>
+            </li>
+          ))}
         </ul>
 
-        {size.w > 0 && (
-          <svg className={s.fog} width={size.w} height={size.h} aria-hidden="true">
-            <defs>
-              <radialGradient id={`${uid}hole`}>
-                <stop offset="55%" stopColor="#000" />
-                <stop offset="100%" stopColor="#000" stopOpacity="0" />
-              </radialGradient>
-              <mask id={`${uid}mask`}>
-                <rect width="100%" height="100%" fill="#fff" />
-                <circle cx={beam.x} cy={beam.y} r={radius} fill={`url(#${uid}hole)`} />
-                {islands.filter((i) => lit.includes(i.id)).map((i) => (
-                  <circle key={i.id} cx={(place(i)[0] / 100) * size.w} cy={(place(i)[1] / 100) * size.h} r={radius * 0.85} fill={`url(#${uid}hole)`} />
-                ))}
-              </mask>
-            </defs>
-            <rect width="100%" height="100%" mask={`url(#${uid}mask)`} />
-          </svg>
-        )}
-        {!all && <i className={s.glow} style={{ left: beam.x, top: beam.y, width: radius * 2, height: radius * 2 }} />}
-        {!lamp && !all && <p className={s.hint}>Take the lamp: move your mouse or tap the water</p>}
+        <section className={s.stage} key={now.id} aria-live={auto ? "off" : "polite"}>
+          <Art id={now.id} />
+          <div className={s.answer}>
+            <small>{now.tool} · {note}</small>
+            <h2>{now.answer}</h2>
+            {/* A full load, so the Tasks page opens straight on this method. */}
+            <a href={now.href} onClick={() => remember(now.space)}>{now.cta} <ArrowRight size={18} /></a>
+          </div>
+        </section>
       </div>
 
-      <footer className={s.log}>
-        <div role="status">
-          <span>{all ? "All six found. Choose where to sail." : `${lit.length} of ${islands.length} islands found`}</span>
-          <div>{islands.map((i) => <i key={i.id} data-on={lit.includes(i.id)} />)}</div>
-        </div>
-        {all ? (
-          <>
-            <button type="button" onClick={() => { setLit(save([])); setLamp(null); }}>Bring back the fog</button>
-            <Link className={s.cta} href="/todo">Start with one task</Link>
-          </>
-        ) : (
-          <button type="button" onClick={() => reveal(...islands.map((i) => i.id))}>Light up everything</button>
-        )}
+      <footer className={s.today}>
+        <p><b>Your harbour today</b><span>Saved in this browser. No account needed.</span></p>
+        {today.map(([name, value, href]) => (
+          <a key={name} href={href}><b>{value}</b><span>{name}</span></a>
+        ))}
       </footer>
     </div>
   );
